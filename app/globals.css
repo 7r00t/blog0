@@ -1,0 +1,282 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Inter:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+
+:root {
+  --green: #16a34a;
+  --green-dim: #15803d;
+  --green-glow: rgba(22, 163, 74, 0.1);
+  --cyan: #0891b2;
+  --cyan-glow: rgba(8, 145, 178, 0.1);
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --border: rgba(22, 163, 74, 0.15);
+  --border-cyan: rgba(8, 145, 178, 0.15);
+  --border-subtle: rgba(0, 0, 0, 0.05);
+  --text: #0f172a;
+  --text-muted: #475569;
+  --text-dim: #64748b;
+  --red: #dc2626;
+  --orange: #ea580c;
+  --blue: #2563eb;
+  --deep-blue: #1e3a8a;
+  --purple: #9333ea;
+  --glass-bg: rgba(255, 255, 255, 0.7);
+  --scanline-opacity: 0.03;
+  --grid-opacity: 0.02;
+}
+
+.dark {
+  --green: #00FF41;
+  --green-dim: #00cc33;
+  --green-glow: rgba(0, 255, 65, 0.15);
+  --cyan: #00f5ff;
+  --cyan-glow: rgba(0, 245, 255, 0.2);
+  --bg: #080a0f;
+  --surface: #0c0e14;
+  --surface-2: #12151c;
+  --border: rgba(0, 255, 65, 0.12);
+  --border-cyan: rgba(0, 245, 255, 0.15);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --text: #e2e8f0;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  --red: #ff4040;
+  --orange: #ff8c00;
+  --blue: #3b82f6;
+  --deep-blue: #1e293b;
+  --purple: #a855f7;
+  --glass-bg: rgba(15, 15, 15, 0.8);
+  --scanline-opacity: 0.08;
+  --grid-opacity: 0.03;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg);
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--green-dim);
+}
+
+/* Selection */
+::selection {
+  background: var(--green-glow);
+  color: var(--green);
+}
+
+/* Monospace utility */
+.mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Glow effects */
+.glow-text {
+  text-shadow: 0 0 20px var(--green-glow);
+}
+
+.glow-border {
+  box-shadow: 0 0 0 1px var(--border), 0 0 20px var(--green-glow);
+}
+
+/* Glass card */
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+/* Terminal cursor blink */
+@keyframes blink {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
+}
+
+.cursor-blink {
+  animation: blink 1s step-end infinite;
+}
+
+/* Scan line overlay */
+.scanlines::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 0, 0, var(--scanline-opacity)) 2px,
+      rgba(0, 0, 0, var(--scanline-opacity)) 4px);
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* Grid noise background */
+.grid-bg {
+  background-image:
+    linear-gradient(var(--green), var(--green) 1px, transparent 1px),
+    linear-gradient(90deg, var(--green), var(--green) 1px, transparent 1px);
+  background-size: 50px 50px;
+  opacity: 1;
+  /* Handle opacity in the grid-bg div if needed, or adjust color rgba */
+}
+
+/* Re-defining grid-bg to be more subtle */
+.grid-bg {
+  background-image:
+    linear-gradient(rgba(0, 255, 65, var(--grid-opacity)) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 255, 65, var(--grid-opacity)) 1px, transparent 1px);
+}
+
+/* Prose styles for blog posts */
+.prose-hacker {
+  --tw-prose-body: var(--text);
+  --tw-prose-headings: var(--green);
+  --tw-prose-links: var(--green);
+  --tw-prose-bold: #fff;
+  --tw-prose-code: var(--green);
+  --tw-prose-pre-bg: var(--surface-2);
+  --tw-prose-quotes: var(--text-dim);
+  --tw-prose-hr: var(--border);
+}
+
+.prose-hacker code:not(pre code) {
+  background: rgba(0, 255, 65, 0.08);
+  color: var(--green);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.875em;
+  border: 1px solid var(--border);
+}
+
+.prose-hacker pre {
+  background: var(--surface-2) !important;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.prose-hacker a {
+  color: var(--green);
+  text-decoration: none;
+  border-bottom: 1px solid var(--border);
+  transition: border-color 0.2s;
+}
+
+.prose-hacker a:hover {
+  border-color: var(--green);
+}
+
+.prose-hacker blockquote {
+  border-left: 3px solid var(--green);
+  background: rgba(0, 255, 65, 0.04);
+  padding: 12px 20px;
+  border-radius: 0 8px 8px 0;
+}
+
+/* Animate gradient */
+@keyframes gradient-shift {
+
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes scan {
+  from {
+    transform: translateY(-100%);
+  }
+
+  to {
+    transform: translateY(100%);
+  }
+}
+
+.animate-scan {
+  animation: scan 3s linear infinite;
+}
+
+/* Noise overlay */
+.noise-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3%3Ffilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+.animate-gradient {
+  background-size: 200% 200%;
+  animation: gradient-shift 4s ease infinite;
+}
+
+/* Fade in up */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeInUp {
+  animation: fadeInUp 0.6s ease forwards;
+}
+
+/* Redaction Mask */
+.mask-gradient-b {
+  -webkit-mask-image: linear-gradient(to bottom, black 40%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 40%, transparent 100%);
+}
+/* Boot overlay plays once per session (see components/system-boot.tsx) */
+.booted .system-boot {
+  display: none;
+}
