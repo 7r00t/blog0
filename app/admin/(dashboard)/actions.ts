@@ -106,6 +106,16 @@ export async function saveCertifications(input: unknown): Promise<{ ok: true } |
     return { ok: true };
 }
 
+export async function runJobNow(key: string) {
+    await requireAdmin();
+    const { isJobKey, runJob } = await import("@/lib/jobs/registry");
+    if (!isJobKey(key)) throw new Error("Unknown job");
+    const run = await runJob(key);
+    revalidatePath("/admin/automation");
+    revalidatePosts();
+    return run;
+}
+
 export async function toggleCommentApproval(id: string) {
     await requireAdmin();
 

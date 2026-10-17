@@ -7,11 +7,15 @@ async function main() {
     console.log("🌱 Seeding database...");
 
     const adminEmail = process.env.ADMIN_EMAIL ?? "admin@7r00t.dev";
-    const adminPassword = process.env.ADMIN_PASSWORD ?? "changeme123!";
+    const adminPassword = process.env.ADMIN_PASSWORD ?? "";
 
     // Create admin user
     const existing = await prisma.user.findUnique({ where: { email: adminEmail } });
     if (!existing) {
+        // Never create an admin with a default or short password.
+        if (adminPassword.length < 12 || /^(change-?me|choose-a|password|admin)/i.test(adminPassword)) {
+            throw new Error("Set ADMIN_PASSWORD to a unique password of 12+ characters before seeding.");
+        }
         const passwordHash = await bcrypt.hash(adminPassword, 8);
         await prisma.user.create({
             data: {

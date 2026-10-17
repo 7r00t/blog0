@@ -177,10 +177,14 @@ export async function syncPostsFromNotion(
                 platform: parsed.platform || null,
                 machineType: parsed.machineType || null,
                 htbSeason: parsed.htbSeason,
+                // Machines never un-retire: once RETIRED (e.g. by the HTB retirement
+                // job) a stale "Active?" tick in Notion must not re-lock the writeup.
                 htbStatus:
-                    parsed.htbStatus === "ACTIVE" || parsed.htbStatus === "RETIRED"
-                        ? parsed.htbStatus
-                        : null,
+                    existing?.htbStatus === "RETIRED"
+                        ? "RETIRED"
+                        : parsed.htbStatus === "ACTIVE" || parsed.htbStatus === "RETIRED"
+                            ? parsed.htbStatus
+                            : existing?.htbStatus ?? null,
                 notionSyncedAt: new Date(),
                 pipeline: (parsed.status ?? existing?.status) === "PUBLISHED" ? "PUBLISHED" : existing?.pipeline ?? "DRAFT",
             };
