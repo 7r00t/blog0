@@ -62,8 +62,20 @@ export function StatusToggleButton({ id, currentStatus }: { id: string, currentS
     );
 }
 
-export function LockToggleButton({ id, isLocked }: { id: string, isLocked: boolean }) {
+export function LockToggleButton({ id, isLocked, autoLocked = false }: { id: string, isLocked: boolean, autoLocked?: boolean }) {
     const [isPending, startTransition] = useTransition();
+
+    // ACTIVE-machine writeup with the switch off: the public still sees it locked.
+    if (autoLocked && !isLocked) {
+        return (
+            <span
+                title="Locked automatically because the machine is ACTIVE. It unlocks when the writeup is marked RETIRED."
+                className="mono text-xs px-2 py-1 rounded flex items-center gap-1.5 border bg-[rgba(255,140,0,0.08)] text-[var(--orange)] border-[rgba(255,140,0,0.3)] cursor-help"
+            >
+                <Lock size={12} /> AUTO · ACTIVE
+            </span>
+        );
+    }
 
     return (
         <button

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_CONFIG } from "@/lib/default-config";
 import { deriveBoxIntel, type BoxIntel } from "@/lib/box-intel";
+import { isEffectivelyLocked } from "@/lib/post-types";
 
 export type PwnedBox = BoxIntel & {
     slug: string;
@@ -23,8 +24,9 @@ export async function getPwnedBoxes(): Promise<PwnedBox[]> {
 
     const byName = new Map<string, PwnedBox>();
     for (const post of posts) {
-        const intel = deriveBoxIntel(post, { includeContent: false, hideSensitive: post.isLocked });
-        const box: PwnedBox = { ...intel, slug: post.slug, title: post.title.trim(), date: new Date(post.createdAt), isLocked: post.isLocked };
+        const locked = isEffectivelyLocked({ ...post, type: "WRITEUP" });
+        const intel = deriveBoxIntel(post, { includeContent: false, hideSensitive: locked });
+        const box: PwnedBox = { ...intel, slug: post.slug, title: post.title.trim(), date: new Date(post.createdAt), isLocked: locked };
         const key = intel.name.toLowerCase();
         const existing = byName.get(key);
         if (!existing) {

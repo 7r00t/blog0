@@ -4,6 +4,7 @@ import { formatRelative } from "@/lib/utils";
 import { DeleteButton } from "./delete-button";
 import { StatusToggleButton, LockToggleButton, TypeToggleButton, FeaturedToggleButton } from "./toggle-buttons";
 import { getFeaturedPostId } from "@/lib/home";
+import { isEffectivelyLocked } from "@/lib/post-types";
 import * as React from "react";
 import {
     FileText, MessageSquare, EyeOff, Shield, Activity,
@@ -167,7 +168,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                                                 <FeaturedToggleButton id={post.id} isFeatured={post.id === featuredId} isPublished={post.status === "PUBLISHED"} />
                                                 <TypeToggleButton id={post.id} type={post.type} />
                                                 <StatusToggleButton id={post.id} currentStatus={post.status} />
-                                                <LockToggleButton id={post.id} isLocked={post.isLocked} />
+                                                <LockToggleButton id={post.id} isLocked={post.isLocked} autoLocked={isEffectivelyLocked(post)} />
                                             </div>
                                         </td>
                                         <td className="p-4 text-right">

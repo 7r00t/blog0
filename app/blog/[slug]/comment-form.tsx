@@ -6,6 +6,8 @@ import { Terminal, Send, CheckCircle2, AlertCircle } from "lucide-react";
 export function CommentForm({ slug, postId }: { slug: string, postId: string }) {
     const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
     const [error, setError] = useState<string | null>(null);
+    // Bot trap: humans take more than a few seconds between opening and sending.
+    const [renderedAt] = useState(() => Date.now());
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -18,6 +20,8 @@ export function CommentForm({ slug, postId }: { slug: string, postId: string }) 
             authorEmail: formData.get("authorEmail") || undefined,
             body: formData.get("body"),
             postId: postId,
+            website: formData.get("website") || undefined,
+            renderedAt,
         };
 
         try {
@@ -98,6 +102,14 @@ export function CommentForm({ slug, postId }: { slug: string, postId: string }) 
                         className="w-full px-4 py-3 bg-[rgba(0,0,0,0.3)] border border-[var(--border)] rounded-lg mono text-sm focus:outline-none focus:border-[var(--green)] transition-all placeholder:opacity-20"
                     />
                 </div>
+            </div>
+
+            {/* Honeypot: invisible to people, irresistible to form-filling bots. */}
+            <div aria-hidden="true" className="absolute -left-[9999px] w-px h-px overflow-hidden">
+                <label>
+                    Website
+                    <input name="website" type="text" tabIndex={-1} autoComplete="off" />
+                </label>
             </div>
 
             <div className="mb-6">

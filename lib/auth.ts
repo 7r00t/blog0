@@ -5,6 +5,14 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { authConfig } from "./auth.config";
+import { clientIp, isLimited, rateLimit, resetLimit } from "@/lib/rate-limit";
+import { logActivity } from "@/lib/logger";
+
+const MAX_ACCOUNT_FAILURES = 5;
+const MAX_IP_FAILURES = 20;
+const LOCK_WINDOW_MS = 15 * 60_000;
+// Hash of a random string, compared against when the email is unknown (same cost as real hashes).
+const DUMMY_HASH = bcrypt.hashSync(crypto.randomUUID(), 8);
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
     ...authConfig,
@@ -17,28 +25,42 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 email: { label: "Email", type: "email" },
                 password: { label: "Password", type: "password" },
             },
-            async authorize(credentials) {
+            async authorize(credentials, request) {
                 const parsed = z
                     .object({ email: z.string().email(), password: z.string().min(8) })
                     .safeParse(credentials);
 
                 if (!parsed.success) return null;
 
-                const { email, password } = parsed.data;
+                const { password } = parsed.data;
+                const email = parsed.data.email.trim().toLowerCase();
+                const ip = request ? clientIp(request.headers) : "unknown";
+                const accountKey = `login:acct:${email}`;
+                const ipKey = `login:ip:${ip}`;
 
-                const user = await prisma.user.findUnique({ where: { email } });
-                if (!user || !user.passwordHash || user.role !== "ADMIN") return null;
+                // Brute-force protection: refuse while locked, without checking the password.
+                if (isLimited(accountKey, MAX_ACCOUNT_FAILURES) || isLimited(ipKey, MAX_IP_FAILURES)) return null;
 
-                const valid = await bcrypt.compare(password, user.passwordHash);
-                if (!valid) return null;
+                const user = await prisma.user.findFirst({ where: { email: { in: [email, parsed.data.email.trim()] } } });
+                const canLogIn = !!user?.passwordHash && user.role === "ADMIN";
+                // Always run bcrypt so unknown emails take as long as wrong passwords.
+                const valid = await bcrypt.compare(password, canLogIn ? user!.passwordHash! : DUMMY_HASH);
+
+                if (!valid || !canLogIn) {
+                    const acct = rateLimit(accountKey, MAX_ACCOUNT_FAILURES, LOCK_WINDOW_MS);
+                    rateLimit(ipKey, MAX_IP_FAILURES, LOCK_WINDOW_MS);
+                    if (!acct.ok) await logActivity("LOGIN_LOCKED", `Login locked for ${email} after repeated failures`, undefined, ip);
+                    return null;
+                }
+
+                resetLimit(accountKey);
 
                 return {
-                    id: user.id,
-                    email: user.email,
-                    // @ts-ignore: Prisma client ungenerated after pushing schema update
-                    name: user.username || user.name,
-                    role: user.role,
-                    username: user.username,
+                    id: user!.id,
+                    email: user!.email,
+                    name: user!.username || user!.name,
+                    role: user!.role,
+                    username: user!.username,
                 };
             },
         }),

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { deriveBoxIntel } from "@/lib/box-intel";
 import { OG_SIZE, renderOgCard } from "@/lib/og";
+import { isEffectivelyLocked } from "@/lib/post-types";
 
 export const alt = "Writeup preview";
 export const size = OG_SIZE;
@@ -38,7 +39,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     }
 
     // Title, tags and the public intro only — never anything from locked content.
-    const intel = deriveBoxIntel(post, { includeContent: false, hideSensitive: post.isLocked });
+    const intel = deriveBoxIntel(post, { includeContent: false, hideSensitive: isEffectivelyLocked(post) });
     const chips = [
         intel.difficulty && { label: intel.difficulty, color: DIFFICULTY_COLOR[intel.difficulty] },
         intel.os && { label: intel.os, color: "#00f5ff" },

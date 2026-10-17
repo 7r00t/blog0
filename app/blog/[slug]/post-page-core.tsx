@@ -9,7 +9,8 @@ import { UnlockForm } from "./unlock-form";
 import { PostHeader } from "./post-header";
 import { ArticleHeader } from "./article-header";
 import Link from "next/link";
-import { POST_TYPE_META } from "@/lib/post-types";
+import { POST_TYPE_META, isEffectivelyLocked } from "@/lib/post-types";
+import { isValidUnlock, unlockCookieName } from "@/lib/unlock-token";
 import { PostComments } from "./post-comments";
 import { DonationBanner } from "@/components/donation-banner";
 import { SafeMdx } from "@/components/post/safe-mdx";
@@ -44,7 +45,8 @@ async function getPost(slug: string, isAdmin = false) {
             author: { select: { username: true, image: true } },
             category: true,
             tags: { include: { tag: true } },
-            comments: { where: { approved: true }, orderBy: { createdAt: "asc" } },
+            // No authorEmail: commenters' addresses never leave the server.
+            comments: { where: { approved: true }, orderBy: { createdAt: "asc" }, select: { id: true, authorName: true, body: true, createdAt: true } },
         },
     });
     if (post && post.status === "PUBLISHED") {
@@ -58,7 +60,7 @@ const getPostMeta = cache((slug: string) =>
     prisma.post.findUnique({
         where: { slug, status: "PUBLISHED" },
         select: {
-            title: true, excerpt: true, content: true, isLocked: true, createdAt: true, updatedAt: true,
+            title: true, excerpt: true, content: true, isLocked: true, type: true, createdAt: true, updatedAt: true,
             platform: true, htbSeason: true, htbStatus: true, tags: { select: { tag: { select: { name: true } } } },
         },
     }),
@@ -69,12 +71,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const post = await getPostMeta(slug);
     if (!post) return { title: "Not Found" };
     const title = post.title.trim();
-    const description = postDescription(post);
+    const description = postDescription({ ...post, isLocked: isEffectivelyLocked(post) });
     return {
         title,
         description,
         alternates: { canonical: `/blog/${slug}` },
-        keywords: publicTags(post.tags, post.isLocked).map((t) => t.tag.name),
+        keywords: publicTags(post.tags, isEffectivelyLocked(post)).map((t) => t.tag.name),
         openGraph: {
             type: "article",
             title,
@@ -82,7 +84,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
             url: `/blog/${slug}`,
             publishedTime: post.createdAt.toISOString(),
             modifiedTime: post.updatedAt.toISOString(),
-            tags: publicTags(post.tags, post.isLocked).map((t) => t.tag.name),
+            tags: publicTags(post.tags, isEffectivelyLocked(post)).map((t) => t.tag.name),
         },
         twitter: { card: "summary_large_image", title, description },
     };
@@ -107,11 +109,14 @@ export default async function PostPage({ params }: Props) {
     const isAdmin = session?.user?.role === "ADMIN";
     const post = await getPost(slug, isAdmin);
     if (!post) notFound();
+    // Locked = lock switch on, or a writeup for a still-ACTIVE machine.
+    const locked = isEffectivelyLocked(post);
     const cookieStore = await cookies();
-    const isUnlocked = cookieStore.has(`unlocked_${slug}`);
+    // Signed cookie set by /api/blog/[slug]/unlock — a hand-made one won't verify.
+    const isUnlocked = locked && isValidUnlock(cookieStore.get(unlockCookieName(slug))?.value, slug, post.postPasswordHash);
 
-    const requiresPassword = post.isLocked && !!post.postPasswordHash && !isUnlocked;
-    const contentVisible = !post.isLocked || isUnlocked;
+    const requiresPassword = locked && !!post.postPasswordHash && !isUnlocked;
+    const contentVisible = !locked || isUnlocked;
 
     const isArticle = post.type === "ARTICLE";
     const section = POST_TYPE_META[isArticle ? "ARTICLE" : "WRITEUP"];
@@ -149,7 +154,7 @@ export default async function PostPage({ params }: Props) {
                 )}
             </div>
 
-            {post.isLocked && (
+            {locked && (
                 <div className="max-w-4xl space-y-12">
                     {/* Sanitized Intel Briefing Zone */}
                     <div className="glass p-8 border-l-4 border-l-[var(--cyan)] bg-[rgba(0,245,255,0.02)] relative overflow-hidden group">

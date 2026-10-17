@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import type { PostType } from "@/lib/post-types";
+import { isEffectivelyLocked, type PostType } from "@/lib/post-types";
 
 const listSelect = {
     id: true, title: true, slug: true, excerpt: true, content: true, coverImage: true,
@@ -17,7 +17,8 @@ export async function getPublishedPosts(type?: PostType) {
         select: listSelect,
     });
     return posts
-        .map((p) => ({ ...p, title: p.title.trim(), createdAt: new Date(p.createdAt) }))
+        // isLocked here is what the public sees: ACTIVE-machine writeups count as locked.
+        .map((p) => ({ ...p, isLocked: isEffectivelyLocked(p), title: p.title.trim(), createdAt: new Date(p.createdAt) }))
         .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 

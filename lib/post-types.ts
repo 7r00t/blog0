@@ -16,6 +16,15 @@ export const POST_TYPE_META: Record<PostType, { label: string; plural: string; h
     },
 };
 
+/**
+ * Whether the public sees a post as locked. Writeups for machines that are still
+ * ACTIVE on HackTheBox are always locked (HTB forbids public walkthroughs of
+ * active boxes), whatever the lock switch says — until the box is marked RETIRED.
+ */
+export function isEffectivelyLocked(post: { isLocked: boolean; type?: string | null; htbStatus?: string | null }) {
+    return post.isLocked || (post.type !== "ARTICLE" && post.htbStatus === "ACTIVE");
+}
+
 // Accepts loose labels too, e.g. Notion's "📝 HTB Writeup" or "Blog post".
 export function toPostType(value: unknown): PostType | null {
     const v = String(value ?? "").trim().toUpperCase();

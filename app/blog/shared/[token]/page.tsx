@@ -26,27 +26,24 @@ export default async function SharedDraftPage({ params }: { params: Promise<{ to
         "Unknown";
     const userAgent = headersList.get("user-agent") || "Unknown";
 
-    // Use raw query exclusively to bypass dev schema hot-reload issues
-    let post: any = null;
-    try {
-        const rawPosts: any[] = await prisma.$queryRawUnsafe(`
-            SELECT p.*, a.username as "authorName", c.name as "categoryName"
-            FROM "Post" p
-            LEFT JOIN "User" a ON p."authorId" = a.id
-            LEFT JOIN "Category" c ON p."categoryId" = c.id
-            WHERE p."shareToken" = '${token.replace(/'/g, "''")}' LIMIT 1
-        `);
-
-        if (rawPosts.length > 0) {
-            post = {
-                ...rawPosts[0],
-                author: { username: rawPosts[0].authorName },
-                category: { name: rawPosts[0].categoryName }
-            };
-        }
-    } catch (e) {
-        console.error("View Shared Post Error:", e);
-    }
+    // Parameterised lookup (the token comes straight from the URL). Tokens are
+    // 64 hex chars, so anything else can't match — skip the query entirely.
+    const post = /^[a-f0-9]{32,128}$/i.test(token)
+        ? await prisma.post
+            .findUnique({
+                where: { shareToken: token },
+                select: {
+                    id: true, title: true, content: true, excerpt: true, readTime: true, coverImage: true, createdAt: true,
+                    shareExpiresAt: true, shareMaxViews: true, shareViewCount: true,
+                    author: { select: { username: true } },
+                    category: { select: { name: true } },
+                },
+            })
+            .catch((e) => {
+                console.error("View Shared Post Error:", e);
+                return null;
+            })
+        : null;
 
     // Not found or revoked
     if (!post || !post.id) {
@@ -58,7 +55,7 @@ export default async function SharedDraftPage({ params }: { params: Promise<{ to
     }
 
     // Check time expiration
-    if (new Date() > new Date(post.shareExpiresAt)) {
+    if (!post.shareExpiresAt || new Date() > new Date(post.shareExpiresAt)) {
         return <BlockedScreen
             icon={<Lock className="text-[var(--red)] w-12 h-12 mb-2" />}
             title="LINK_EXPIRED"
@@ -77,19 +74,27 @@ export default async function SharedDraftPage({ params }: { params: Promise<{ to
         }
     }
 
-    // Log this access + increment view counter
-    try {
-        const accessedAt = new Date().toISOString();
-        await prisma.$executeRawUnsafe(`
-            INSERT INTO "ShareLinkLog" ("id", "postId", "ip", "userAgent", "accessedAt")
-            VALUES ('${crypto.randomUUID()}', '${post.id}', '${ip.replace(/'/g, "''")}', '${userAgent.replace(/'/g, "''").substring(0, 500)}', '${accessedAt}')
-        `);
-        await prisma.$executeRaw`
-            UPDATE "Post" SET "shareViewCount" = "shareViewCount" + 1 WHERE "id" = ${post.id}
-        `;
-    } catch (e) {
-        console.error("ShareLinkLog error:", e);
+    // Claim a view atomically: the condition and the increment happen in one
+    // statement, so two simultaneous visitors can't both slip past the limit.
+    const claimed = await prisma.post.updateMany({
+        where: {
+            id: post.id,
+            OR: [{ shareMaxViews: null }, { shareViewCount: { lt: post.shareMaxViews ?? 0 } }],
+        },
+        data: { shareViewCount: { increment: 1 } },
+    });
+    if (claimed.count === 0) {
+        return <BlockedScreen
+            icon={<Lock className="text-[var(--red)] w-12 h-12 mb-2" />}
+            title="VIEW_LIMIT_REACHED"
+            message="This draft preview has reached its maximum view limit. Access has been permanently revoked."
+        />;
     }
+
+    // Access log (parameterised).
+    await prisma.shareLinkLog
+        .create({ data: { postId: post.id, ip: ip.slice(0, 100), userAgent: userAgent.slice(0, 500) } })
+        .catch((e) => console.error("ShareLinkLog error:", e));
 
     const viewsUsed = (post.shareViewCount || 0) + 1;
     const viewsMax = post.shareMaxViews;

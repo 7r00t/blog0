@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
-
-const RATE_LIMIT = new Map<string, { count: number; resetAt: number }>();
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 const ANONYMOUS_IDENTITIES = [
     "Shadow_Protocol", "Zero_Day_Ghost", "Ghost_in_the_Hub", "Cipher_Operative",
@@ -13,22 +12,31 @@ const ANONYMOUS_IDENTITIES = [
 ];
 
 const CommentSchema = z.object({
-    authorName: z.string().max(100).optional(),
-    authorEmail: z.string().email().optional(),
-    body: z.string().min(2).max(2000),
+    authorName: z.string().trim().max(100).optional(),
+    authorEmail: z.union([z.literal(""), z.string().trim().email()]).optional(),
+    body: z.string().trim().min(2).max(2000),
+    // Bot traps (see comment-form.tsx): a hidden field humans never fill, and the
+    // time the form was rendered.
+    website: z.string().optional(),
+    renderedAt: z.coerce.number().optional(),
 });
+
+const SPAM_KEYWORDS = ["[url", "buy now", "click here", "casino", "forex", "crypto giveaway", "viagra"];
+const MIN_FILL_MS = 3_000;
 
 export async function GET(
     _req: Request,
     { params }: { params: Promise<{ slug: string }> }
 ) {
     const { slug } = await params;
-    const post = await prisma.post.findUnique({ where: { slug } });
+    const post = await prisma.post.findUnique({ where: { slug, status: "PUBLISHED" } });
     if (!post) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     const comments = await prisma.comment.findMany({
         where: { postId: post.id, approved: true },
         orderBy: { createdAt: "asc" },
+        // Never expose commenters' email addresses publicly.
+        select: { id: true, authorName: true, body: true, createdAt: true },
     });
     return NextResponse.json({ data: comments });
 }
@@ -37,55 +45,55 @@ export async function POST(
     req: Request,
     { params }: { params: Promise<{ slug: string }> }
 ) {
-    // Rate limiting: 50 comments per hour per IP (higher for local dev)
-    const ip = req.headers.get("x-forwarded-for") ?? "unknown";
-    const isLocal = ip === "127.0.0.1" || ip === "::1" || ip === "localhost" || ip === "unknown";
-    const maxPerHour = isLocal ? 500 : 50;
-
-    const now = Date.now();
-    const key = `comment:${ip}`;
-    const limit = RATE_LIMIT.get(key);
-
-    if (limit && now < limit.resetAt) {
-        if (limit.count >= maxPerHour) {
-            return NextResponse.json({ error: "Rate limit exceeded. Try again in an hour." }, { status: 429 });
-        }
-        RATE_LIMIT.set(key, { count: limit.count + 1, resetAt: limit.resetAt });
-    } else {
-        RATE_LIMIT.set(key, { count: 1, resetAt: now + 3600000 });
+    const ip = clientIp(req.headers);
+    // Per visitor: 5 comments / 10 min. Site-wide backstop (can't be dodged by
+    // faking IP headers): 40 / 10 min.
+    const perIp = rateLimit(`comment:ip:${ip}`, 5, 10 * 60_000);
+    const global = rateLimit("comment:global", 40, 10 * 60_000);
+    if (!perIp.ok || !global.ok) {
+        return NextResponse.json(
+            { error: "Too many comments — try again in a few minutes." },
+            { status: 429, headers: { "Retry-After": String(Math.max(perIp.retryAfterSec, global.retryAfterSec)) } },
+        );
     }
 
     const { slug } = await params;
     const post = await prisma.post.findUnique({ where: { slug, status: "PUBLISHED" } });
     if (!post) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
     const parsed = CommentSchema.safeParse(body);
     if (!parsed.success) {
         return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
     }
 
-    let { authorName, authorEmail, body: commentBody } = parsed.data;
+    const { website, renderedAt } = parsed.data;
+    let { authorName, authorEmail } = parsed.data;
+    const commentBody = parsed.data.body;
 
-    // Handle Anonymous Identity
-    if (!authorName?.trim()) {
-        const randomIndex = Math.floor(Math.random() * ANONYMOUS_IDENTITIES.length);
-        authorName = `${ANONYMOUS_IDENTITIES[randomIndex]}#${Math.floor(100 + Math.random() * 899)}`;
-    }
-    if (!authorEmail?.trim()) {
-        authorEmail = "anonymous@7r00t.dev";
+    // Bots: filled the hidden field or submitted inhumanly fast. Pretend it worked
+    // so they don't learn to adapt, but store nothing.
+    if (website || (renderedAt && Date.now() - renderedAt < MIN_FILL_MS)) {
+        return NextResponse.json({ data: { pending: true } }, { status: 201 });
     }
 
-    // Basic spam check
-    const spamKeywords = ["http://", "https://", "[url", "buy now", "click here", "casino", "forex"];
     const lowerBody = commentBody.toLowerCase();
-    if (spamKeywords.some((kw) => lowerBody.includes(kw))) {
+    if (SPAM_KEYWORDS.some((kw) => lowerBody.includes(kw)) || (lowerBody.match(/https?:\/\//g)?.length ?? 0) > 2) {
         return NextResponse.json({ error: "Comment flagged as spam." }, { status: 400 });
     }
 
-    const comment = await prisma.comment.create({
-        data: { postId: post.id, authorName, authorEmail, body: commentBody },
+    if (!authorName) {
+        const randomIndex = Math.floor(Math.random() * ANONYMOUS_IDENTITIES.length);
+        authorName = `${ANONYMOUS_IDENTITIES[randomIndex]}#${Math.floor(100 + Math.random() * 899)}`;
+    }
+    if (!authorEmail) {
+        authorEmail = "anonymous@7r00t.dev";
+    }
+
+    // Every comment waits in Admin → Moderation until approved.
+    await prisma.comment.create({
+        data: { postId: post.id, authorName, authorEmail, body: commentBody, approved: false },
     });
 
-    return NextResponse.json({ data: comment }, { status: 201 });
+    return NextResponse.json({ data: { pending: true } }, { status: 201 });
 }
