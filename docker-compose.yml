@@ -8,7 +8,9 @@ services:
       context: .
       args:
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?Set NEXT_PUBLIC_SITE_URL in .env}
-    image: blog0:latest
+    # Locally built by default. To run the image GitHub Actions publishes instead,
+    # set BLOG_IMAGE=ghcr.io/7r00t/blog0:latest in .env (see DEPLOY.md, Option B).
+    image: ${BLOG_IMAGE:-blog0:latest}
     restart: unless-stopped
     env_file: .env
     environment:

@@ -106,12 +106,40 @@ sudo chown -R 1000:1000 /opt/blog0/data /opt/blog0/storage
 
 ## 6. Start it
 
+There are two ways to get the image. Pick one.
+
+### Option A: build on the server (simplest)
+
 ```bash
 cd /opt/blog0
 docker compose up -d --build     # the first build takes a few minutes
 docker compose logs -f app       # wait for "Ready" and "[scheduler] started", then Ctrl+C
 docker compose ps                # both should show "healthy" / "running"
 ```
+
+### Option B: use the image GitHub builds for you (no build on the server)
+
+Every push to `main` makes GitHub Actions build the image, **start and test it**, and publish it privately as `ghcr.io/7r00t/blog0:latest`. That saves your server the build time and memory.
+
+1. *Once, on your PC:* tell GitHub your site URL, which gets built into the image:
+   ```powershell
+   gh variable set SITE_URL --body "https://YOUR_DOMAIN"
+   ```
+   Then push any commit, or rerun the latest **Docker image** run in the repo's **Actions** tab.
+2. *Once, on the server:* log in to the registry. Create a **classic** token at GitHub → Settings → Developer settings → Personal access tokens, with only the `read:packages` scope:
+   ```bash
+   echo YOUR_TOKEN | docker login ghcr.io -u 7r00t --password-stdin
+   echo 'BLOG_IMAGE=ghcr.io/7r00t/blog0:latest' >> .env
+   ```
+3. Start it:
+   ```bash
+   docker compose pull app
+   docker compose up -d --no-build
+   ```
+
+You don't need to `git clone` the source on the server for option B, but you still need `docker-compose.yml`, `docker/Caddyfile` and `scripts/backup.sh`, so cloning is the easy way to get them.
+
+---
 
 Open `https://YOUR_DOMAIN`. Caddy fetches the certificate on the first request, which takes a few seconds.
 
@@ -166,9 +194,47 @@ On your PC, commit and `git push`. Then on the server:
 cd /opt/blog0
 ./scripts/backup.sh               # safety first
 git pull
-docker compose up -d --build      # migrations apply automatically on start
+
+# Option A (build on server):
+docker compose up -d --build
+# Option B (prebuilt image): wait for the GitHub "Docker image" run to go green, then
+docker compose pull app && docker compose up -d --no-build
+
 docker image prune -f             # clean up old images
 ```
+
+Migrations apply automatically when the new container starts. **Rolling back** with option B: every build is also tagged by commit, so set `BLOG_IMAGE=ghcr.io/7r00t/blog0:sha-abc1234` in `.env` and run `docker compose up -d --no-build`.
+
+## 11. Building the Docker image yourself
+
+Useful for testing the image on your PC (with Docker Desktop) before deploying, or for building without compose.
+
+```bash
+# Build. NEXT_PUBLIC_SITE_URL is baked into the image.
+docker build -t blog0:latest --build-arg NEXT_PUBLIC_SITE_URL=https://YOUR_DOMAIN .
+
+# Run it on http://localhost:3000 with throwaway data folders
+mkdir -p data storage
+docker run --rm -p 3000:3000 \
+  -e AUTH_SECRET="$(openssl rand -base64 48)" \
+  -e ENABLE_SCHEDULER=false \
+  -v "$PWD/data:/app/data" -v "$PWD/storage:/app/storage" \
+  blog0:latest
+
+# In another terminal: health check, and create an admin
+curl http://localhost:3000/api/health
+docker ps                                   # find the container name
+docker exec -it CONTAINER node scripts/create-admin.mjs you@example.com
+```
+
+On Windows PowerShell, use `${PWD}` instead of `$PWD`, and generate the secret with `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.
+
+**What the build does** (`Dockerfile`, three stages):
+1. **deps:** `npm ci`, which also generates the Prisma client for Linux.
+2. **builder:** `next build` in standalone mode, a self-contained server of about 170 MB.
+3. **runner:** copies only the server, static files, Prisma (client, CLI, migrations) and `scripts/create-admin.mjs`, and runs as the unprivileged `node` user. On start, `docker/entrypoint.sh` checks the data folders are writable, runs `prisma migrate deploy`, then starts `node server.js`.
+
+Image tags: `blog0:latest` locally; `ghcr.io/7r00t/blog0:latest` and `:sha-<commit>` from GitHub Actions.
 
 ---
 

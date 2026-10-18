@@ -1,0 +1,84 @@
+# Builds the Docker image on every push to main, smoke-tests the running
+# container, then publishes it to GitHub Container Registry:
+#   ghcr.io/7r00t/blog0:latest   and   ghcr.io/7r00t/blog0:sha-<commit>
+# The package is private like the repo. See DEPLOY.md → "Option B".
+name: Docker image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+      # Public URL baked into the build. Set it with:  gh variable set SITE_URL --body https://your.domain
+      SITE_URL: ${{ vars.SITE_URL || 'https://7r00t.dev' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: blog0:ci
+          build-args: NEXT_PUBLIC_SITE_URL=${{ env.SITE_URL }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test the container
+        run: |
+          set -euo pipefail
+          mkdir -p data storage && sudo chown -R 1000:1000 data storage
+          docker run -d --name blog -p 3000:3000 \
+            -e AUTH_SECRET=ci-smoke-test-secret-0123456789abcdef \
+            -e ENABLE_SCHEDULER=false \
+            -v "$PWD/data:/app/data" -v "$PWD/storage:/app/storage" \
+            blog0:ci
+          for i in $(seq 1 60); do
+            curl -fs http://localhost:3000/api/health && break
+            [ "$i" = 60 ] && { echo "app never became healthy"; docker logs blog; exit 1; }
+            sleep 2
+          done
+          echo
+          for path in / /blog /writeups /pwned /about /sitemap.xml /feed.xml /robots.txt /admin/login /api/terminal; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3000$path")
+            echo "$path -> $code"
+            [ "$code" = 200 ] || { docker logs blog; exit 1; }
+          done
+          # Exercises Prisma + bcryptjs inside the image, like a real admin reset.
+          docker exec -e NEW_ADMIN_PASSWORD=ci-only-long-test-password blog node scripts/create-admin.mjs ci@example.com
+          [ "$(docker inspect -f '{{.State.Health.Status}}' blog)" != "unhealthy" ]
+          docker logs blog 2>&1 | tail -20
+
+      - name: Log in to GitHub Container Registry
+        if: github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish image
+        if: github.ref == 'refs/heads/main'
+        run: |
+          short_sha="${GITHUB_SHA::7}"
+          docker tag blog0:ci "$IMAGE:latest"
+          docker tag blog0:ci "$IMAGE:sha-$short_sha"
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:sha-$short_sha"
+          echo "Published $IMAGE:latest and $IMAGE:sha-$short_sha" >> "$GITHUB_STEP_SUMMARY"
