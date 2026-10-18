@@ -1,124 +1,62 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { MAX_AMOUNT, MIN_AMOUNT, mpesaConfig, normalizeKenyanPhone, parseAmount, sendStkPush } from "@/lib/mpesa";
+import { getSupportConfig } from "@/lib/support-server";
 
+// Sends an M-Pesa PIN prompt to the donor's phone. Public endpoint, so it's
+// strictly limited: otherwise anyone could flood strangers' phones with prompts
+// from this shortcode.
 export async function POST(req: Request) {
+    const support = await getSupportConfig();
+    if (!support.enabled || !support.mpesaEnabled) {
+        return NextResponse.json({ error: "M-Pesa donations are turned off." }, { status: 403 });
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const phone = normalizeKenyanPhone(String(body?.phone ?? ""));
+    const amount = parseAmount(body?.amount);
+    if (!phone) {
+        return NextResponse.json({ error: "Enter a Safaricom number like 0712 345 678." }, { status: 400 });
+    }
+    if (!amount) {
+        return NextResponse.json({ error: `Amount must be a whole number between KES ${MIN_AMOUNT} and ${MAX_AMOUNT.toLocaleString()}.` }, { status: 400 });
+    }
+
+    const ip = clientIp(req.headers);
+    // Per visitor 3 / 10 min; per phone 3 / 30 min (protects the phone's owner even
+    // if the attacker rotates IPs); site-wide 30 / 10 min.
+    const limits = [
+        rateLimit(`stk:ip:${ip}`, 3, 10 * 60_000),
+        rateLimit(`stk:phone:${phone}`, 3, 30 * 60_000),
+        rateLimit("stk:global", 30, 10 * 60_000),
+    ];
+    if (limits.some((l) => !l.ok)) {
+        return NextResponse.json({ error: "Too many payment requests. Please try again later." }, { status: 429 });
+    }
+
+    const cfg = mpesaConfig();
+    if (!cfg.configured) {
+        // Simulation is for local development only — never fake payments in production.
+        if (process.env.NODE_ENV === "production") {
+            return NextResponse.json({ error: "M-Pesa is not available right now." }, { status: 503 });
+        }
+        const checkoutRequestId = `ws_CO_DEV_${Date.now()}`;
+        await prisma.mpesaTransaction.create({ data: { checkoutRequestId, phoneNumber: phone, amount, status: "PENDING" } });
+        setTimeout(() => {
+            prisma.mpesaTransaction
+                .update({ where: { checkoutRequestId }, data: { status: "SUCCESS", resultDesc: "Simulated payment (dev)", receiptNumber: "DEVSIM" } })
+                .catch(() => {});
+        }, 5_000);
+        return NextResponse.json({ CheckoutRequestID: checkoutRequestId, simulated: true });
+    }
+
     try {
-        const body = await req.json();
-        const { phone, amount } = body;
-
-        if (!phone || !amount) {
-            return NextResponse.json({ error: "Phone number and amount are required" }, { status: 400 });
-        }
-
-        // Environment variables for Safaricom Daraja
-        const consumerKey = process.env.MPESA_CONSUMER_KEY;
-        const consumerSecret = process.env.MPESA_CONSUMER_SECRET;
-        const passkey = process.env.MPESA_PASSKEY;
-        const shortcode = process.env.MPESA_SHORTCODE; // Usually the Paybill or Till Number (Buy Goods)
-        const isTillNumber = process.env.MPESA_IS_TILL === 'true'; // Set to true if Buy Goods, false if Paybill
-
-        // For local development / testing without keys, we can just simulate success
-        if (!consumerKey || !consumerSecret || !passkey || !shortcode || consumerKey.includes("your_sandbox")) {
-            console.warn("M-PESA credentials missing in .env. Simulating STK push for development.");
-            const checkoutId = `ws_CO_${Date.now()}`;
-
-            // Record transaction in DB
-            await prisma.$executeRaw`
-                INSERT INTO "MpesaTransaction" ("id", "checkoutRequestId", "phoneNumber", "amount", "status", "createdAt", "updatedAt")
-                VALUES (${crypto.randomUUID()}, ${checkoutId}, ${phone}, ${Number(amount)}, 'PENDING', ${new Date().toISOString()}, ${new Date().toISOString()})
-            `;
-
-            // Auto-simulate a successful callback after 5 seconds
-            setTimeout(async () => {
-                try {
-                    await prisma.$executeRaw`
-                        UPDATE "MpesaTransaction" 
-                        SET "status" = 'SUCCESS', "resultDesc" = 'Simulated Payment Successful', 
-                            "receiptNumber" = 'SIM123456789', "updatedAt" = ${new Date().toISOString()}
-                        WHERE "checkoutRequestId" = ${checkoutId}
-                    `;
-                } catch (e) { }
-            }, 5000);
-
-            return NextResponse.json({
-                success: true,
-                ResponseDescription: "Success. Request accepted for processing.",
-                CheckoutRequestID: checkoutId
-            });
-        }
-
-        // 1. Generate Access Token
-        const auth = Buffer.from(`${consumerKey}:${consumerSecret}`).toString("base64");
-        const tokenRes = await fetch("https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials", {
-            headers: { Authorization: `Basic ${auth}` },
-        });
-
-        if (!tokenRes.ok) {
-            const error = await tokenRes.text();
-            console.error("[STK_PUSH_ERROR] Token generation failed:", error);
-            return NextResponse.json({ error: "Payment gateway auth failed" }, { status: 500 });
-        }
-
-        const { access_token } = await tokenRes.json();
-
-        // 2. Generate STK Push Password
-        const timestamp = new Date().toISOString().replace(/[^0-9]/g, "").slice(0, -3);
-        const password = Buffer.from(`${shortcode}${passkey}${timestamp}`).toString("base64");
-
-        // Format phone number to 254... if it starts with 0
-        let formattedPhone = phone.replace(/\s+/g, "");
-        if (formattedPhone.startsWith('0')) {
-            formattedPhone = `254${formattedPhone.substring(1)}`;
-        } else if (formattedPhone.startsWith('+')) {
-            formattedPhone = formattedPhone.substring(1);
-        }
-
-        // 3. Initiate STK Push
-        const baseUrl = process.env.NODE_ENV === "production" && !consumerKey.includes("sandbox")
-            ? "https://api.safaricom.co.ke" : "https://sandbox.safaricom.co.ke";
-
-        const payload = {
-            BusinessShortCode: shortcode,
-            Password: password,
-            Timestamp: timestamp,
-            TransactionType: isTillNumber ? "CustomerBuyGoodsOnline" : "CustomerPayBillOnline",
-            Amount: Math.ceil(Number(amount)),
-            PartyA: formattedPhone,
-            PartyB: shortcode,
-            PhoneNumber: formattedPhone,
-            CallBackURL: `${process.env.NEXT_PUBLIC_APP_URL || "https://dockandroot.com"}/api/mpesa/callback`,
-            AccountReference: "Support",
-            TransactionDesc: "Support Security Research",
-        };
-
-        const stkRes = await fetch(`${baseUrl}/mpesa/stkpush/v1/processrequest`, {
-            method: "POST",
-            headers: {
-                Authorization: `Bearer ${access_token}`,
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(payload),
-        });
-
-        const stkData = await stkRes.json();
-
-        if (!stkRes.ok || stkData.errorCode) {
-            console.error("[STK_PUSH_ERROR] Safaricom rejected request:", stkData);
-            return NextResponse.json({ error: stkData.errorMessage || stkData.ResponseDescription || "Failed to initiate STK push" }, { status: stkRes.status || 400 });
-        }
-
-        // Record transaction in DB before returning to client
-        if (stkData.CheckoutRequestID) {
-            await prisma.$executeRaw`
-                INSERT INTO "MpesaTransaction" ("id", "checkoutRequestId", "phoneNumber", "amount", "status", "createdAt", "updatedAt")
-                VALUES (${crypto.randomUUID()}, ${stkData.CheckoutRequestID}, ${formattedPhone}, ${Number(amount)}, 'PENDING', ${new Date().toISOString()}, ${new Date().toISOString()})
-            `;
-        }
-
-        return NextResponse.json(stkData);
-
+        const checkoutRequestId = await sendStkPush(phone, amount);
+        await prisma.mpesaTransaction.create({ data: { checkoutRequestId, phoneNumber: phone, amount, status: "PENDING" } });
+        return NextResponse.json({ CheckoutRequestID: checkoutRequestId });
     } catch (error) {
         console.error("[STK_PUSH_ERROR]", error);
-        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+        return NextResponse.json({ error: "Couldn't reach M-Pesa. Please try again in a moment." }, { status: 502 });
     }
 }

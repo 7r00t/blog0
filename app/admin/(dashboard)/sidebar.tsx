@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
     LayoutDashboard, FileText, Globe, MessageSquare,
-    BarChart2, Users, Database, Shield, Menu, X, LogOut, DollarSign, RefreshCw, BookOpen, Radio, Award, Timer
+    BarChart2, Users, Database, Shield, Menu, X, LogOut, DollarSign, RefreshCw, BookOpen, Radio, Award, Timer, Heart
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 
@@ -21,6 +21,7 @@ export function AdminSidebar({ email }: { email?: string | null }) {
     const links = [
         { href: "/admin", label: "Dashboard", icon: <LayoutDashboard size={14} /> },
         { href: "/admin/transactions", label: "Transactions", icon: <DollarSign size={14} /> },
+        { href: "/admin/support", label: "Support Box", icon: <Heart size={14} /> },
         { href: "/admin/posts/new?type=WRITEUP", label: "New Writeup", icon: <FileText size={14} /> },
         { href: "/admin/posts/new?type=ARTICLE", label: "New Article", icon: <BookOpen size={14} /> },
         { href: "/admin/currently-hacking", label: "Currently Hacking", icon: <Radio size={14} /> },

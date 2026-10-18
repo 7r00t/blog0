@@ -1,52 +1,62 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isValidCallbackToken, mpesaConfig, queryStkStatus } from "@/lib/mpesa";
 
+type CallbackItem = { Name: string; Value?: string | number };
+
+// Safaricom posts the STK result here. Daraja doesn't sign callbacks, so:
+//  1. the URL must carry our secret token (set when the push was sent),
+//  2. only an existing PENDING transaction can be updated, and
+//  3. a claimed success is confirmed with Safaricom's status query.
 export async function POST(req: Request) {
-    try {
-        const data = await req.json();
+    const accepted = NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" });
 
-        if (!data.Body || !data.Body.stkCallback) {
-            return NextResponse.json({ error: "Invalid callback payload" }, { status: 400 });
-        }
+    if (!isValidCallbackToken(new URL(req.url).searchParams.get("token"))) {
+        console.warn("[MPESA_CALLBACK] rejected: bad or missing token");
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
 
-        const { stkCallback } = data.Body;
-        const checkoutRequestId = stkCallback.CheckoutRequestID;
-        const resultCode = stkCallback.ResultCode;
-        const resultDesc = stkCallback.ResultDesc;
+    const data = await req.json().catch(() => null);
+    const cb = data?.Body?.stkCallback;
+    if (!cb?.CheckoutRequestID) return NextResponse.json({ error: "Invalid callback payload" }, { status: 400 });
 
-        let status = "FAILED";
-        let receiptNumber = null;
+    const tx = await prisma.mpesaTransaction.findUnique({ where: { checkoutRequestId: String(cb.CheckoutRequestID) } });
+    // Unknown or already-settled: acknowledge so Safaricom stops retrying, change nothing.
+    if (!tx || tx.status !== "PENDING") return accepted;
 
-        if (resultCode === 0) {
-            status = "SUCCESS";
-            // Extract receipt number from CallbackMetadata if present
-            const items = stkCallback.CallbackMetadata?.Item || [];
-            const receiptItem = items.find((item: any) => item.Name === "MpesaReceiptNumber");
-            if (receiptItem) {
-                receiptNumber = receiptItem.Value;
+    let success = Number(cb.ResultCode) === 0;
+    let resultDesc = String(cb.ResultDesc ?? "").slice(0, 300);
+    const items: CallbackItem[] = cb.CallbackMetadata?.Item ?? [];
+    const receipt = items.find((i) => i.Name === "MpesaReceiptNumber")?.Value;
+    const paid = items.find((i) => i.Name === "Amount")?.Value;
+
+    if (success) {
+        if (paid !== undefined && Number(paid) !== tx.amount) {
+            success = false;
+            resultDesc = `Amount mismatch (expected ${tx.amount}, got ${paid})`;
+        } else if (mpesaConfig().configured) {
+            try {
+                const check = await queryStkStatus(tx.checkoutRequestId);
+                if (check.resultCode !== 0) {
+                    success = false;
+                    resultDesc = `Not confirmed by M-Pesa: ${check.desc || "unknown"}`.slice(0, 300);
+                }
+            } catch (err) {
+                // Token already authenticated the callback; record it but flag it.
+                console.error("[MPESA_CALLBACK] status query failed:", err);
+                resultDesc = `${resultDesc} (unverified: status query failed)`.slice(0, 300);
             }
         }
-
-        // Update the database transaction record using raw SQL to be safe if Prisma Client hasn't fully updated
-        await prisma.$executeRaw`
-            UPDATE "MpesaTransaction" 
-            SET "status" = ${status}, 
-                "resultDesc" = ${resultDesc}, 
-                "receiptNumber" = ${receiptNumber},
-                "updatedAt" = ${new Date().toISOString()}
-            WHERE "checkoutRequestId" = ${checkoutRequestId}
-        `;
-
-        console.log(`[MPESA_CALLBACK] Processed ${checkoutRequestId} -> ${status}`);
-
-        // Daraja expects a generic success response so it doesn't retry
-        return NextResponse.json({
-            ResultCode: 0,
-            ResultDesc: "Accepted"
-        });
-
-    } catch (error) {
-        console.error("[MPESA_CALLBACK_ERROR]", error);
-        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
     }
+
+    await prisma.mpesaTransaction.update({
+        where: { id: tx.id },
+        data: {
+            status: success ? "SUCCESS" : "FAILED",
+            resultDesc,
+            receiptNumber: success && receipt ? String(receipt).slice(0, 40) : null,
+        },
+    });
+    console.log(`[MPESA_CALLBACK] ${tx.checkoutRequestId} -> ${success ? "SUCCESS" : "FAILED"}`);
+    return accepted;
 }

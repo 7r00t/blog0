@@ -106,6 +106,18 @@ export async function saveCertifications(input: unknown): Promise<{ ok: true } |
     return { ok: true };
 }
 
+export async function saveSupportConfig(input: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+    await requireAdmin();
+    const { SupportSchema, SUPPORT_KEY } = await import("@/lib/support");
+    const parsed = SupportSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: parsed.error.issues.map((i) => i.message).join(" · ") };
+    const value = JSON.stringify(parsed.data);
+    await prisma.setting.upsert({ where: { key: SUPPORT_KEY }, create: { key: SUPPORT_KEY, value }, update: { value } });
+    revalidatePath("/blog", "layout");
+    revalidatePath("/admin/support");
+    return { ok: true };
+}
+
 export async function runJobNow(key: string) {
     await requireAdmin();
     const { isJobKey, runJob } = await import("@/lib/jobs/registry");

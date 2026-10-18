@@ -12,7 +12,7 @@ import Link from "next/link";
 import { POST_TYPE_META, isEffectivelyLocked } from "@/lib/post-types";
 import { isValidUnlock, unlockCookieName } from "@/lib/unlock-token";
 import { PostComments } from "./post-comments";
-import { DonationBanner } from "@/components/donation-banner";
+import { SupportBox } from "@/components/support/support-box";
 import { SafeMdx } from "@/components/post/safe-mdx";
 import { TableOfContents } from "@/components/post/table-of-contents";
 import { ReadingProgress } from "@/components/post/reading-progress";
@@ -229,7 +229,7 @@ export default async function PostPage({ params }: Props) {
                             <SafeMdx source={post.content} />
                         </article>
                         <PostNav prev={prev} next={next} noun={section.label} />
-                        <DonationBanner />
+                        <SupportBox noun={isArticle ? "article" : "writeup"} />
                         <PostComments comments={post.comments} postId={post.id} slug={slug} />
                     </div>
                 </div>
