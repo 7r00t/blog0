@@ -7,6 +7,7 @@ import { z } from "zod";
 import { authConfig } from "./auth.config";
 import { clientIp, isLimited, rateLimit, resetLimit } from "@/lib/rate-limit";
 import { logActivity } from "@/lib/logger";
+import { notify } from "@/lib/email/server";
 
 const MAX_ACCOUNT_FAILURES = 5;
 const MAX_IP_FAILURES = 20;
@@ -49,7 +50,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 if (!valid || !canLogIn) {
                     const acct = rateLimit(accountKey, MAX_ACCOUNT_FAILURES, LOCK_WINDOW_MS);
                     rateLimit(ipKey, MAX_IP_FAILURES, LOCK_WINDOW_MS);
-                    if (!acct.ok) await logActivity("LOGIN_LOCKED", `Login locked for ${email} after repeated failures`, undefined, ip);
+                    if (!acct.ok) {
+                        await logActivity("LOGIN_LOCKED", `Login locked for ${email} after repeated failures`, undefined, ip);
+                        void notify("loginLocked", "Admin login locked", [
+                            `5 wrong passwords for ${email} — logins for it are paused for 15 minutes.`,
+                            `Last attempt from IP ${ip}.`,
+                            "If this wasn't you, someone is guessing your password. Make sure it's long and unique.",
+                        ], "/admin");
+                    }
                     return null;
                 }
 

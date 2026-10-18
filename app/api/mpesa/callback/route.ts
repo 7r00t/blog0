@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isValidCallbackToken, mpesaConfig, queryStkStatus } from "@/lib/mpesa";
+import { notify } from "@/lib/email/server";
 
 type CallbackItem = { Name: string; Value?: string | number };
 
@@ -58,5 +59,13 @@ export async function POST(req: Request) {
         },
     });
     console.log(`[MPESA_CALLBACK] ${tx.checkoutRequestId} -> ${success ? "SUCCESS" : "FAILED"}`);
+    if (success) {
+        // Phone number masked in the email (254712****78).
+        const maskedPhone = tx.phoneNumber.replace(/^(\d{6})\d+(\d{2})$/, "$1****$2");
+        after(() => notify("donation", `Donation received: KES ${tx.amount.toLocaleString()}`, [
+            `M-Pesa receipt: ${receipt ?? "—"}`,
+            `From: ${maskedPhone}`,
+        ], "/admin/transactions"));
+    }
     return accepted;
 }

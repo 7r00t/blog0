@@ -14,6 +14,8 @@ type LogAction =
     | "LOGIN_LOCKED"
     | "AUTO_RETIRE"
     | "JOB_ERROR"
+    | "EMAIL_SENT"
+    | "EMAIL_FAILED"
     | "UPDATE_SETTINGS"
     | "GENERATE_BACKUP"
     | "RESTORE_BACKUP"

@@ -4,6 +4,7 @@ import { getNotionApiKey, getNotionConfig } from "@/lib/notion/config";
 import { syncPostsFromNotion } from "@/lib/notion/sync";
 import { publishScheduledPosts } from "./publish-scheduled";
 import { checkHtbRetirements, htbConfigured } from "./htb-retirements";
+import { notify } from "@/lib/email/server";
 
 // Background jobs: run on a timer by lib/jobs/scheduler.ts, from Admin →
 // Automation ("Run now"), or by an external cron via /api/cron/<job>.
@@ -108,7 +109,12 @@ export async function runJob(key: JobKey): Promise<JobRun> {
     } catch (err) {
         const summary = err instanceof Error ? err.message : String(err);
         const run = { at, ok: false, summary: summary.slice(0, 1000), ms: Date.now() - started };
+        const previous = (await getJobState())[key]?.last;
         await recordRun(key, run);
+        // Email on the first failure only — not on every retry of a job that keeps failing.
+        if (!previous || previous.ok) {
+            await notify("jobFailed", `${job.label} failed`, [summary.slice(0, 600), "You won't get another email for this job until it recovers and fails again."], "/admin/automation");
+        }
         await logActivity("JOB_ERROR", `${job.label}: ${summary.slice(0, 300)}`);
         return run;
     } finally {

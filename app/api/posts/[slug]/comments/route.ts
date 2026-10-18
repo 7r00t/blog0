@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { notify } from "@/lib/email/server";
 
 const ANONYMOUS_IDENTITIES = [
     "Shadow_Protocol", "Zero_Day_Ghost", "Ghost_in_the_Hub", "Cipher_Operative",
@@ -94,6 +95,12 @@ export async function POST(
     await prisma.comment.create({
         data: { postId: post.id, authorName, authorEmail, body: commentBody, approved: false },
     });
+    const name = authorName;
+    after(() => notify("comment", `New comment on "${post.title.trim()}"`, [
+        `From: ${name}`,
+        commentBody.length > 400 ? `${commentBody.slice(0, 400)}…` : commentBody,
+        "It stays hidden until you approve it.",
+    ], "/admin/comments"));
 
     return NextResponse.json({ data: { pending: true } }, { status: 201 });
 }

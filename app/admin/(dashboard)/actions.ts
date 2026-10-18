@@ -7,6 +7,7 @@ import { FEATURED_SETTING_KEY } from "@/lib/home";
 import { CURRENTLY_HACKING_KEY, CurrentlyHackingSaveSchema } from "@/lib/currently-hacking";
 import { CertsSchema } from "@/lib/certs";
 import { DEFAULT_CONFIG } from "@/lib/default-config";
+import { logActivity } from "@/lib/logger";
 // Server actions are publicly reachable endpoints — every one must check the caller.
 import { requireAdmin } from "@/lib/require-admin";
 
@@ -116,6 +117,56 @@ export async function saveSupportConfig(input: unknown): Promise<{ ok: true } | 
     revalidatePath("/blog", "layout");
     revalidatePath("/admin/support");
     return { ok: true };
+}
+
+export async function saveEmailSettingsAction(input: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+    const session = await requireAdmin();
+    const { EmailSettingsInputSchema } = await import("@/lib/email/settings");
+    const { saveEmailSettings } = await import("@/lib/email/server");
+    const parsed = EmailSettingsInputSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: parsed.error.issues.map((i) => i.message).join(" · ") };
+
+    await saveEmailSettings(parsed.data);
+
+    // The public contact email lives in homepage_config with the rest of the profile.
+    if (parsed.data.contactEmail) {
+        const setting = await prisma.setting.findUnique({ where: { key: "homepage_config" } });
+        let config: Record<string, unknown> = { ...DEFAULT_CONFIG };
+        try {
+            if (setting) config = { ...config, ...JSON.parse(setting.value) };
+        } catch {
+            return { ok: false, error: "Email settings saved, but the homepage config is invalid JSON — fix it in Configuration to change the contact email." };
+        }
+        const value = JSON.stringify({ ...config, contactEmail: parsed.data.contactEmail });
+        await prisma.setting.upsert({ where: { key: "homepage_config" }, create: { key: "homepage_config", value }, update: { value } });
+        revalidatePath("/");
+    }
+    await logActivity("UPDATE_SETTINGS", "Email settings updated", session.user?.id);
+    revalidatePath("/admin/email");
+    return { ok: true };
+}
+
+export async function testEmailSettingsAction(input: unknown, to: string): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+    await requireAdmin();
+    const { rateLimit } = await import("@/lib/rate-limit");
+    if (!rateLimit("email-test", 10, 10 * 60_000).ok) return { ok: false, error: "Too many test emails — wait a few minutes." };
+
+    const { z } = await import("zod");
+    const recipient = z.string().trim().email().safeParse(to);
+    if (!recipient.success) return { ok: false, error: "Enter a valid address to send the test to." };
+
+    const { EmailSettingsInputSchema } = await import("@/lib/email/settings");
+    // Test what's in the form, even if email isn't switched on yet.
+    const parsed = EmailSettingsInputSchema.safeParse({ ...(input as object), enabled: true });
+    if (!parsed.success) return { ok: false, error: parsed.error.issues.map((i) => i.message).join(" · ") };
+
+    const { sendTestEmail } = await import("@/lib/email/server");
+    try {
+        const res = await sendTestEmail(parsed.data, recipient.data);
+        return { ok: true, text: `Sent to ${res.accepted.join(", ") || recipient.data}. Check the inbox (and spam folder).` };
+    } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : "Test failed." };
+    }
 }
 
 export async function runJobNow(key: string) {

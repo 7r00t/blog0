@@ -155,6 +155,7 @@ All of these go in `.env`. After changing it, run `docker compose up -d` to rest
 | **Notion sync** | `NOTION_API_KEY`, `NOTION_DATABASE_ID` | Runs every 30 min. Check it in **Admin → Automation**. |
 | **HTB auto-unlock** | `HTB_API_TOKEN` | app.hackthebox.com → Profile Settings → App Tokens. Checks every 6 h. |
 | **M-Pesa (real money)** | `MPESA_*` live keys + `MPESA_ENV="production"` | Safaricom calls back `https://YOUR_DOMAIN/api/mpesa/callback`, so HTTPS must work first. Check the status in **Admin → Support Box**. |
+| **Email notifications** | *none: set it up in **Admin → Email*** | Use the **Send test email** button. Many VPS providers block outgoing port 25; use 587 (STARTTLS) or 465 (SSL). The SMTP password is encrypted with `AUTH_SECRET`; if you change that secret, re-enter the password. |
 | **Site URL change** | `NEXT_PUBLIC_SITE_URL` | It's built into the app, so rebuild: `docker compose up -d --build`. |
 
 ## 10. Updating to a new version
