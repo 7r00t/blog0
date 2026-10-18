@@ -1,0 +1,23 @@
+# Caddy gets and renews a Let's Encrypt certificate for $DOMAIN automatically.
+# Point the domain's DNS A record at the server before starting.
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Caddy replaces any client-sent X-Forwarded-For with the real client IP,
+	# which the app's login/comment/payment rate limits rely on.
+	reverse_proxy app:3000
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# Uploaded images are content-addressed and never change.
+	@media path /media/*
+	header @media Cache-Control "public, max-age=31536000, immutable"
+}

@@ -3,7 +3,8 @@ import { postDescription, publicTags } from "@/lib/box-intel";
 import { isEffectivelyLocked } from "@/lib/post-types";
 import { SITE_DESCRIPTION, SITE_NAME, absoluteUrl } from "@/lib/site";
 
-export const revalidate = 3600;
+// Read per request (cheap SQLite query) — no DB is available at Docker build time.
+export const dynamic = "force-dynamic";
 
 function xml(value: string) {
     return value

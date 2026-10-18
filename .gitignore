@@ -50,6 +50,7 @@ next-env.d.ts
 
 # keep the env template (no secrets in it)
 !.env.example
+!.env.production.example
 
 # SQLite database — contains password hashes, emails and all content; back it up, never commit it
 /prisma/*.db
@@ -57,3 +58,7 @@ next-env.d.ts
 
 # old one-off debug scripts (one contains a share-token dump)
 /scripts/archive/
+
+# production data on the server (docker volumes) and backups
+/data/
+/backups/

@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Self-contained server bundle for the Docker image (set in the Dockerfile).
+  // Left off locally so `npm start` keeps working as usual.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   async redirects() {
     return [
       { source: "/blog/admin", destination: "/admin", permanent: false },

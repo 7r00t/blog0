@@ -1,0 +1,19 @@
+# Never send secrets, data or local build output into the image build.
+.env
+.env.*
+!.env.example
+!.env.production.example
+node_modules
+.next
+.git
+storage
+data
+backups
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db.backup-*
+scripts/archive
+*.tsbuildinfo
+npm-debug.log*
+.vscode
+.claude
