@@ -22,7 +22,11 @@ npm run dev                 # http://localhost:3000
 
 A writeup is shown locked (intro + target intel only, no CVEs or attack path) when its lock switch is on **or** its machine is marked **ACTIVE** — HackTheBox doesn't allow public walkthroughs of active boxes. Readers with the post password can unlock it (signed cookie, guess-limited). When HackTheBox retires a machine, the *HackTheBox retirements* job marks the writeup RETIRED and unlocks it (needs `HTB_API_TOKEN`).
 
-## Deploying — checklist
+## Deploying
+
+**Ubuntu + Docker: follow [DEPLOY.md](DEPLOY.md)** for step-by-step server setup, HTTPS, backups and updates. The checklist below applies to any host.
+
+### Checklist
 
 1. **Secrets** — set a long random `AUTH_SECRET` (see `.env.example`). Never reuse the example value.
 2. **Admin password** — change it in Admin → Identity after the first login.
