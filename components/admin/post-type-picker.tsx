@@ -1,47 +1,45 @@
 "use client";
 
-import { BookOpen, Terminal } from "lucide-react";
+import { BookOpen, FileText } from "lucide-react";
 import type { PostType } from "@/lib/post-types";
 
-const OPTIONS: { value: PostType; title: string; description: string; Icon: typeof Terminal; color: string }[] = [
+const OPTIONS: { value: PostType; title: string; description: string; Icon: typeof FileText }[] = [
     {
         value: "WRITEUP",
         title: "Writeup",
-        description: "HTB / CTF machine walkthrough. Shows target intel, difficulty, attack path. Lives in /writeups.",
-        Icon: Terminal,
-        color: "var(--cyan)",
+        description: "HTB / CTF machine walkthrough with target intel, difficulty and attack path. Shown in /writeups.",
+        Icon: FileText,
     },
     {
         value: "ARTICLE",
-        title: "Blog article",
-        description: "Anything that isn't a box: research, tools, opinions, tutorials. Clean reading layout. Lives in /blog.",
+        title: "Article",
+        description: "Anything that isn't a box: research, tools, opinions, tutorials. Shown in /blog.",
         Icon: BookOpen,
-        color: "var(--purple)",
     },
 ];
 
 export function PostTypePicker({ value, onChange }: { value: PostType; onChange: (type: PostType) => void }) {
+    const current = OPTIONS.find((o) => o.value === value) ?? OPTIONS[0];
     return (
-        <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <legend className="mono text-xs text-[var(--text-muted)] uppercase font-bold mb-2">What are you publishing?</legend>
-            {OPTIONS.map(({ value: option, title, description, Icon, color }) => {
-                const active = value === option;
-                return (
-                    <button
-                        key={option}
-                        type="button"
-                        onClick={() => onChange(option)}
-                        aria-pressed={active}
-                        className={`text-left p-4 rounded-lg border transition-all ${active ? "bg-[rgba(255,255,255,0.04)]" : "border-[var(--border)] opacity-60 hover:opacity-100"}`}
-                        style={active ? { borderColor: color, boxShadow: `0 0 20px color-mix(in srgb, ${color} 20%, transparent)` } : undefined}
-                    >
-                        <span className="flex items-center gap-2 mono text-sm font-bold" style={{ color: active ? color : undefined }}>
-                            <Icon size={16} /> {title}
-                        </span>
-                        <span className="block mono text-[10px] text-[var(--text-muted)] mt-2 leading-relaxed">{description}</span>
-                    </button>
-                );
-            })}
+        <fieldset>
+            <legend className="text-sm font-medium mb-1.5">Type</legend>
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-md bg-[var(--bg)] border border-[var(--border)]">
+                {OPTIONS.map(({ value: option, title, Icon }) => {
+                    const active = value === option;
+                    return (
+                        <button
+                            key={option}
+                            type="button"
+                            onClick={() => onChange(option)}
+                            aria-pressed={active}
+                            className={`flex items-center justify-center gap-1.5 h-7 rounded text-sm transition-colors ${active ? "bg-[var(--surface-2)] text-[var(--text)] font-medium shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text)]"}`}
+                        >
+                            <Icon size={14} /> {title}
+                        </button>
+                    );
+                })}
+            </div>
+            <p className="text-xs text-[var(--text-dim)] mt-1.5 leading-relaxed">{current.description}</p>
         </fieldset>
     );
 }

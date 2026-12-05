@@ -34,10 +34,10 @@ export function CoverImageField({ name, label, defaultValue = "", placeholder }:
 
     return (
         <div>
-            <label className="mono text-xs text-[var(--text-muted)] uppercase font-bold mb-2 block">{label}</label>
-            <div className="flex gap-3 items-start">
+            <label className="text-sm font-medium mb-1.5 block">{label}</label>
+            <div className="flex gap-2 items-start">
                 {value && (
-                    <div className="relative w-14 h-14 shrink-0 rounded border border-[var(--border)] overflow-hidden bg-black/30">
+                    <div className="relative w-9 h-9 shrink-0 rounded-md border border-[var(--border)] overflow-hidden bg-black/30">
                         <img src={value} alt="" className="w-full h-full object-cover" />
                         <button
                             type="button"
@@ -61,13 +61,13 @@ export function CoverImageField({ name, label, defaultValue = "", placeholder }:
                         }
                     }}
                     placeholder={placeholder}
-                    className="flex-1 min-w-0 px-4 py-3 bg-[rgba(0,0,0,0.2)] border border-[var(--border)] rounded mono text-sm text-white focus:outline-none focus:border-[var(--green)] transition-colors"
+                    className="flex-1 min-w-0 h-9 px-3 bg-[var(--bg)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-white/25 transition-colors"
                 />
                 <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
-                    className="shrink-0 mono text-xs flex items-center gap-1.5 px-3 py-3 rounded border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--cyan)] hover:border-[var(--cyan)] transition-colors disabled:opacity-50"
+                    className="shrink-0 h-9 text-xs flex items-center gap-1.5 px-2.5 rounded-md border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/[0.04] transition-colors disabled:opacity-50"
                 >
                     {uploading ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />}
                     Upload
@@ -83,8 +83,8 @@ export function CoverImageField({ name, label, defaultValue = "", placeholder }:
                     }}
                 />
             </div>
-            <p className="mono text-[10px] text-[var(--text-dim)] mt-1">Paste a URL, paste an image, or upload a file.</p>
-            {error && <p className="mt-1 mono text-[11px] text-[var(--red)]">{error}</p>}
+            <p className="text-xs text-[var(--text-dim)] mt-1.5">Paste a URL or an image, or upload a file.</p>
+            {error && <p className="mt-1 text-xs text-[var(--red)]">{error}</p>}
         </div>
     );
 }

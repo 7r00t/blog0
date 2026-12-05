@@ -1,54 +1,51 @@
 "use client";
 
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 
-export function AnalyticsCharts({ data }: { data: any[] }) {
+type Row = { name: string; title: string; views: number };
+
+function ViewsTooltip({ active, payload }: { active?: boolean; payload?: { payload: Row }[] }) {
+    if (!active || !payload?.length) return null;
+    const row = payload[0].payload;
     return (
-        <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data}>
-                <defs>
-                    <linearGradient id="colorViews" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="var(--green)" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="var(--green)" stopOpacity={0} />
-                    </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                <XAxis
-                    dataKey="name"
-                    stroke="var(--text-dim)"
-                    fontSize={10}
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: 'var(--text-dim)' }}
-                />
-                <YAxis
-                    stroke="var(--text-dim)"
-                    fontSize={10}
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: 'var(--text-dim)' }}
-                />
-                <Tooltip
-                    contentStyle={{
-                        backgroundColor: 'var(--surface)',
-                        border: '1px solid var(--border)',
-                        borderRadius: '4px',
-                        fontSize: '10px',
-                        fontFamily: 'monospace',
-                        color: 'var(--text)'
-                    }}
-                    itemStyle={{ color: 'var(--green)' }}
-                />
-                <Area
-                    type="monotone"
-                    dataKey="views"
-                    stroke="var(--green)"
-                    fillOpacity={1}
-                    fill="url(#colorViews)"
-                    strokeWidth={2}
-                    animationDuration={1500}
-                />
-            </AreaChart>
-        </ResponsiveContainer>
+        <div className="rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs shadow-lg">
+            <p className="text-[var(--text)] max-w-[260px]">{row.title}</p>
+            <p className="text-[var(--text-muted)] mt-0.5">{row.views.toLocaleString()} views</p>
+        </div>
+    );
+}
+
+// Views per post, one bar each (newest post first).
+export function AnalyticsCharts({ data }: { data: Row[] }) {
+    if (data.length === 0) {
+        return <p className="text-sm text-[var(--text-dim)] py-10 text-center">No posts yet.</p>;
+    }
+    return (
+        <div style={{ height: Math.max(160, data.length * 34) }}>
+            <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 0 }} barCategoryGap={8}>
+                    <CartesianGrid horizontal={false} stroke="rgba(255,255,255,0.06)" />
+                    <XAxis
+                        type="number"
+                        allowDecimals={false}
+                        tickLine={false}
+                        axisLine={false}
+                        fontSize={11}
+                        tick={{ fill: "var(--text-dim)" }}
+                    />
+                    <YAxis
+                        type="category"
+                        dataKey="name"
+                        width={170}
+                        tickLine={false}
+                        axisLine={false}
+                        fontSize={12}
+                        tick={{ fill: "var(--text-muted)" }}
+                    />
+                    <Tooltip content={<ViewsTooltip />} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+                    <Bar dataKey="views" fill="var(--green)" radius={[0, 4, 4, 0]} maxBarSize={18} isAnimationActive={false} />
+                </BarChart>
+            </ResponsiveContainer>
+        </div>
     );
 }

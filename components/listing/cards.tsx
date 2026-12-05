@@ -114,11 +114,14 @@ export function ArticleCard({ post, featured = false, featuredLabel = "Latest" }
                 </h3>
                 <p className={`text-[var(--text-muted)] leading-relaxed mt-3 ${featured ? "text-base line-clamp-4" : "text-sm line-clamp-3"}`}>{post.summary}</p>
                 <div className="mt-auto pt-5 flex items-center gap-4 mono text-[10px] text-[var(--text-dim)]">
-                    <span className="flex items-center gap-1"><Clock size={11} /> {post.readTime} min read</span>
-                    {post.tags.slice(0, 3).map((t) => (
-                        <span key={t} className="hidden sm:inline">#{t}</span>
-                    ))}
-                    <span className="ml-auto flex items-center gap-1 text-[var(--green)] font-bold">
+                    <span className="flex items-center gap-1 whitespace-nowrap shrink-0"><Clock size={11} /> {post.readTime} min read</span>
+                    {/* One line only: tags that don't fit are cut off rather than wrapping the row. */}
+                    {post.tags.length > 0 && (
+                        <span className="hidden sm:block min-w-0 truncate">
+                            {post.tags.slice(0, 3).map((t) => `#${t}`).join("  ")}
+                        </span>
+                    )}
+                    <span className="ml-auto shrink-0 flex items-center gap-1 text-[var(--green)] font-bold">
                         Read <ArrowUpRight size={12} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                     </span>
                 </div>

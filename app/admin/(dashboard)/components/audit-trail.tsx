@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { formatDistanceToNow } from "date-fns";
-import { Terminal, ShieldAlert, Key, Database, FileCode2, Unlock } from "lucide-react";
+import { LogIn, Activity, Key, Database, FileText, Unlock } from "lucide-react";
 
 export async function AuditTrail() {
     let logs: any[] = [];
@@ -39,71 +39,65 @@ export async function AuditTrail() {
     const getIconForAction = (action: string) => {
         switch (action) {
             case "LOGIN": case "VERIFY_SESSION":
-                return <Terminal size={14} className="text-[var(--cyan)]" />;
-            case "UPDATE_PROFILE": case "ROTATE_CREDENTIALS":
-                return <Key size={14} className="text-[var(--red)] animate-pulse" />;
+                return <LogIn size={15} />;
+            case "UPDATE_PROFILE": case "ROTATE_CREDENTIALS": case "LOGIN_LOCKED":
+                return <Key size={15} />;
             case "CREATE_POST": case "UPDATE_POST": case "DELETE_POST":
-                return <FileCode2 size={14} className="text-[var(--green)]" />;
+                return <FileText size={15} />;
             case "UNLOCK_POST":
-                return <Unlock size={14} className="text-[var(--green)]" />;
+                return <Unlock size={15} />;
             case "GENERATE_BACKUP": case "RESTORE_BACKUP":
-                return <Database size={14} className="text-[var(--cyan)]" />;
+                return <Database size={15} />;
             default:
-                return <ShieldAlert size={14} className="text-[var(--text-muted)]" />;
+                return <Activity size={15} />;
         }
     };
 
-    const getColorClass = (action: string) => {
-        switch (action) {
-            case "ROTATE_CREDENTIALS": case "DELETE_POST": return "text-[var(--red)]";
-            case "CREATE_POST": case "UPDATE_POST": case "UNLOCK_POST": return "text-[var(--green)]";
-            case "LOGIN": case "GENERATE_BACKUP": case "RESTORE_BACKUP": case "UPDATE_PROFILE": return "text-[var(--cyan)]";
-            default: return "text-[var(--text-muted)]";
-        }
+    // "CREATE_POST" → "Create post"
+    const actionLabel = (action: string) => {
+        const words = String(action).toLowerCase().replace(/_/g, " ");
+        return words.charAt(0).toUpperCase() + words.slice(1);
     };
+
+    const isWarning = (action: string) => ["ROTATE_CREDENTIALS", "DELETE_POST", "LOGIN_LOCKED", "RESTORE_BACKUP"].includes(action);
 
     return (
-        <div className="glass p-6 border-l-[var(--cyan)] relative h-full flex flex-col max-h-[400px]">
-            <h3 className="text-xl font-bold mono flex items-center gap-2 mb-4 shrink-0">
-                <Terminal className="text-[var(--cyan)]" size={20} /> system_audit_log
-                {logs.length > 0 && (
-                    <span className="ml-auto mono text-[9px] text-[var(--text-dim)] font-normal">
-                        {logs.length} entries
-                    </span>
-                )}
-            </h3>
-            <div className="flex-1 overflow-y-auto pr-2 space-y-3 custom-scrollbar">
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] flex flex-col h-[360px]">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border-subtle)] shrink-0">
+                <h3 className="text-sm font-medium">Recent activity</h3>
+                {logs.length > 0 && <span className="text-xs text-[var(--text-dim)]">Last {logs.length}</span>}
+            </div>
+            <div className="flex-1 overflow-y-auto">
                 {logs.length === 0 ? (
-                    <div className="text-center py-6 space-y-2">
-                        <p className="text-[var(--text-muted)] mono text-xs">No activity recorded yet.</p>
-                        <p className="text-[var(--text-dim)] mono text-[9px] opacity-60">
-                            Activity is logged on post create/edit, login, and config changes.
-                        </p>
+                    <div className="px-5 py-10 text-center">
+                        <p className="text-sm text-[var(--text-muted)]">No activity yet.</p>
+                        <p className="text-xs text-[var(--text-dim)] mt-1">Logins, post edits and setting changes show up here.</p>
                     </div>
                 ) : (
-                    logs.map((log: any) => (
-                        <div key={log.id} className="flex flex-col gap-1 border-b border-[rgba(255,255,255,0.05)] pb-3 last:border-0 last:pb-0">
-                            <div className="flex items-start justify-between gap-4">
-                                <div className="flex items-center gap-2">
+                    <ul className="divide-y divide-[var(--border-subtle)]">
+                        {logs.map((log: any) => (
+                            <li key={log.id} className="flex items-start gap-3 px-5 py-3">
+                                <span className={`mt-0.5 shrink-0 ${isWarning(log.action) ? "text-[var(--red)]" : "text-[var(--text-dim)]"}`}>
                                     {getIconForAction(log.action)}
-                                    <span className={`mono text-xs font-bold tracking-wider ${getColorClass(log.action)}`}>
-                                        [{log.action}]
-                                    </span>
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex items-baseline justify-between gap-3">
+                                        <span className="text-sm">{actionLabel(log.action)}</span>
+                                        <span className="text-xs text-[var(--text-dim)] whitespace-nowrap">
+                                            {formatDistanceToNow(log.createdAt, { addSuffix: true })}
+                                        </span>
+                                    </div>
+                                    {(log.details || log.user?.username) && (
+                                        <p className="text-xs text-[var(--text-dim)] truncate mt-0.5">
+                                            {log.details}
+                                            {log.details && log.user?.username && " · "}
+                                            {log.user?.username}
+                                        </p>
+                                    )}
                                 </div>
-                                <span className="mono text-[9px] text-[var(--text-dim)] uppercase whitespace-nowrap truncate">
-                                    {formatDistanceToNow(log.createdAt, { addSuffix: true })}
-                                </span>
-                            </div>
-                            <div className="flex justify-between items-end pl-5 gap-2">
-                                <span className="mono text-[10px] text-[var(--text-dim)] truncate">
-                                    {log.details || "No payload context"}
-                                </span>
-                                <span className="mono text-[9px] text-[var(--text-muted)] opacity-60">
-                                    usr: {log.user?.username || "SYSTEM"}
-                                </span>
-                            </div>
-                        </div>
-                    ))
+                            </li>
+                        ))}
+                    </ul>
                 )}
             </div>
         </div>

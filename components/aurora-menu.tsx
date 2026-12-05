@@ -2,12 +2,14 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { usePathname } from "next/navigation";
 import { useTheme } from "@/components/theme-provider";
 import { Settings, Moon, Sun, ArrowUp, Zap, HelpCircle } from "lucide-react";
 
 export function AuroraMenu() {
     const [isOpen, setIsOpen] = useState(false);
     const { theme, setTheme } = useTheme();
+    const pathname = usePathname();
 
     const toggleScroll = () => {
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -48,6 +50,9 @@ export function AuroraMenu() {
         { icon: <Zap size={16} />, label: "BOOST_UI", action: boostUI },
         { icon: <HelpCircle size={16} />, label: "CORE_GUIDE", action: openGuide },
     ];
+
+    // The admin has its own navigation; this floating site menu would sit on top of it.
+    if (pathname?.startsWith("/admin")) return null;
 
     return (
         <div className="fixed bottom-8 right-8 z-[200]">

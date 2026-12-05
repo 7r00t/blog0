@@ -103,7 +103,7 @@ export function SupportEditor({ initial, mpesaStatus, mpesaLive }: { initial: Su
                     type="button"
                     onClick={save}
                     disabled={saving}
-                    className="px-8 py-3 bg-[var(--green)] text-black mono text-sm font-bold rounded hover:opacity-90 disabled:opacity-50 flex items-center gap-2"
+                    className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md bg-[var(--text)] text-[var(--bg)] text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
                 >
                     {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
                     {saving ? "Saving…" : "Save"}

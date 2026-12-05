@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { Trash2 } from "lucide-react";
 import { deletePost } from "./actions";
 
 export function DeleteButton({ id }: { id: string }) {
@@ -9,16 +10,18 @@ export function DeleteButton({ id }: { id: string }) {
     return (
         <button
             onClick={() => {
-                if (confirm("Delete this post?")) {
+                if (confirm("Delete this post? This can't be undone.")) {
                     startTransition(() => {
                         deletePost(id);
                     });
                 }
             }}
             disabled={isPending}
-            className="mono text-xs text-[var(--red)] hover:underline disabled:opacity-50"
+            title="Delete post"
+            aria-label="Delete post"
+            className="p-1.5 rounded-md text-[var(--text-dim)] hover:text-[var(--red)] hover:bg-white/[0.04] transition-colors disabled:opacity-50"
         >
-            {isPending ? "Deleting..." : "Delete"}
+            <Trash2 size={15} />
         </button>
     );
 }

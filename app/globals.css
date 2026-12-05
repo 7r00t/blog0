@@ -280,3 +280,106 @@ body {
 .booted .system-boot {
   display: none;
 }
+
+/* ---------- Admin: neutral tool theme ----------
+   Everything under .admin-ui (see app/admin/(dashboard)/layout.tsx) reads these
+   instead of the public site's neon palette. Always dark, sans-serif text,
+   monospace only for code. */
+.admin-ui {
+  --bg: #0a0a0b;
+  --surface: #111113;
+  --surface-2: #18181b;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-cyan: rgba(255, 255, 255, 0.09);
+  --text: #ececee;
+  --text-muted: #a1a1aa;
+  --text-dim: #71717a;
+  --green: #3ecf8e;
+  --green-dim: #34b27b;
+  --green-glow: rgba(62, 207, 142, 0.12);
+  --cyan: #60a5fa;
+  --cyan-glow: rgba(96, 165, 250, 0.12);
+  --blue: #60a5fa;
+  --red: #f87171;
+  --orange: #fbbf24;
+  --purple: #a78bfa;
+  --glass-bg: var(--surface);
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-feature-settings: "cv11";
+}
+
+/* The public site's overlays don't belong on the admin. */
+.scanlines:has(.admin-ui)::after {
+  display: none;
+}
+
+.grid-bg:has(.admin-ui) {
+  background-image: none;
+}
+
+body:has(.admin-ui) .noise-overlay,
+body:has(.admin-ui) .system-boot {
+  display: none;
+}
+
+/* Sans-serif everywhere; code, the markdown editor and keys stay monospace. */
+.admin-ui .mono {
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.admin-ui .font-code,
+.admin-ui textarea.mono,
+.admin-ui code,
+.admin-ui pre,
+.admin-ui kbd {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* Flat panels instead of frosted glass. */
+.admin-ui .glass {
+  background: var(--surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: var(--border-subtle);
+  border-radius: 10px;
+}
+
+/* Calm the shouting: no forced caps, no wide tracking, no 7–10px text, no black weights. */
+.admin-ui .uppercase {
+  text-transform: none;
+}
+
+.admin-ui .tracking-widest,
+.admin-ui .tracking-wider,
+.admin-ui [class*="tracking-[0."] {
+  letter-spacing: normal;
+}
+
+.admin-ui .text-\[7px\],
+.admin-ui .text-\[8px\],
+.admin-ui .text-\[9px\],
+.admin-ui .text-\[10px\] {
+  font-size: 11px;
+}
+
+.admin-ui .font-black {
+  font-weight: 700;
+}
+
+.admin-ui .animate-pulse:not(.skeleton) {
+  animation: none;
+}
+
+.admin-ui input,
+.admin-ui select,
+.admin-ui textarea {
+  font-size: 14px;
+}
+
+.admin-ui ::selection {
+  background: rgba(62, 207, 142, 0.25);
+}

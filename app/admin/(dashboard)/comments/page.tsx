@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { formatRelative } from "@/lib/utils";
-import { MessageSquare, ExternalLink } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import Link from "next/link";
+import { AdminPage } from "@/components/admin/admin-page";
 import { CommentModButtons } from "./mod-buttons";
 
 async function getComments() {
@@ -16,50 +17,52 @@ export default async function CommentsModPage() {
     const pendingCount = comments.filter((c: any) => !c.approved).length;
 
     return (
-        <div className="p-6 md:p-12">
-            <header className="mb-12">
-                <h1 className="text-3xl font-bold mono flex items-center gap-3">
-                    <span className="text-[var(--green)]">$</span> comment_moderation
-                </h1>
-                <p className="mono text-xs text-[var(--text-muted)] mt-2">
-                    Review and manage user engagement. {pendingCount} actions pending.
-                </p>
-            </header>
-
-            <div className="space-y-4">
-                {comments.length === 0 ? (
-                    <div className="glass p-12 text-center border-dashed">
-                        <p className="mono text-sm text-[var(--text-muted)]">No comments detected in the datastore.</p>
-                    </div>
-                ) : (
-                    comments.map((comment: any) => (
-                        <div key={comment.id} className={`glass p-6 border-l-4 transition-all hover:bg-[rgba(255,255,255,0.02)] ${comment.approved ? "border-l-[var(--green)]" : "border-l-[var(--orange)] bg-[rgba(255,180,0,0.02)]"}`}>
-                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                                <div className="space-y-1">
-                                    <div className="flex items-center gap-2">
-                                        <span className="mono text-sm font-bold text-[var(--text)]">{comment.authorName}</span>
-                                        <span className="mono text-[10px] text-[var(--text-muted)]">({comment.authorEmail})</span>
+        <AdminPage
+            title="Comments"
+            description={
+                comments.length === 0
+                    ? "New comments wait here for approval before they appear on a post."
+                    : pendingCount === 0
+                        ? "All caught up. Nothing is waiting for approval."
+                        : `${pendingCount} waiting for approval.`
+            }
+            width="medium"
+        >
+            {comments.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-[var(--border)] py-14 text-center">
+                    <MessageSquare size={20} className="mx-auto text-[var(--text-dim)]" />
+                    <p className="mt-3 text-sm text-[var(--text-muted)]">No comments yet.</p>
+                </div>
+            ) : (
+                <ul className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] divide-y divide-[var(--border-subtle)]">
+                    {comments.map((comment: any) => (
+                        <li key={comment.id} className="p-4 md:p-5">
+                            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="text-sm font-medium">{comment.authorName}</span>
+                                        <span className="text-xs text-[var(--text-dim)]">{comment.authorEmail}</span>
                                         {!comment.approved && (
-                                            <span className="mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--orange)] text-black font-bold">PENDING</span>
+                                            <span className="inline-flex items-center gap-1.5 h-5 px-1.5 rounded border border-[var(--border)] text-xs text-[var(--text-muted)]">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--orange)]" /> Pending
+                                            </span>
                                         )}
                                     </div>
-                                    <p className="mono text-[10px] text-[var(--text-dim)] flex items-center gap-1">
-                                        on <Link href={`/blog/${comment.post.slug}`} target="_blank" className="hover:text-[var(--green)] underline flex items-center gap-1">
-                                            {comment.post.title} <ExternalLink size={10} />
-                                        </Link> · {formatRelative(comment.createdAt)}
+                                    <p className="text-xs text-[var(--text-dim)] mt-0.5">
+                                        on{" "}
+                                        <Link href={`/blog/${comment.post.slug}`} target="_blank" className="text-[var(--text-muted)] hover:text-[var(--text)] underline-offset-4 hover:underline">
+                                            {comment.post.title}
+                                        </Link>{" "}
+                                        · {formatRelative(comment.createdAt)}
                                     </p>
                                 </div>
-
                                 <CommentModButtons id={comment.id} approved={comment.approved} />
                             </div>
-
-                            <div className="mt-4 p-4 bg-[rgba(0,0,0,0.2)] rounded border border-[var(--border)] mono text-sm text-[var(--text-muted)] leading-relaxed italic">
-                                &quot;{comment.body}&quot;
-                            </div>
-                        </div>
-                    ))
-                )}
-            </div>
-        </div>
+                            <p className="mt-3 text-sm text-[var(--text-muted)] leading-relaxed whitespace-pre-wrap">{comment.body}</p>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </AdminPage>
     );
 }

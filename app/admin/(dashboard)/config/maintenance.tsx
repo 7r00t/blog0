@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Database, Download, Upload, AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Download, Upload, Loader2 } from "lucide-react";
+import { BTN, BTN_DANGER, Section } from "@/components/admin/editor-ui";
 
 export function MaintenanceControls() {
     const [loading, setLoading] = useState(false);
@@ -30,7 +30,7 @@ export function MaintenanceControls() {
             window.URL.revokeObjectURL(url);
             document.body.removeChild(a);
 
-            setSuccess("Backup generated and downloaded successfully.");
+            setSuccess("Backup downloaded.");
         } catch (err) {
             setError(err instanceof Error ? err.message : "Backup failed");
         } finally {
@@ -51,7 +51,7 @@ export function MaintenanceControls() {
             try {
                 data = JSON.parse(text);
             } catch (e) {
-                throw new Error("Invalid JPEG/JSON format");
+                throw new Error("That file isn't valid JSON.");
             }
 
             const res = await fetch("/api/admin/system/restore", {
@@ -65,7 +65,7 @@ export function MaintenanceControls() {
                 throw new Error(errData.error || "Restore failed");
             }
 
-            setSuccess("System restored successfully. Refreshing site...");
+            setSuccess("Restored. Reloading…");
             setTimeout(() => window.location.reload(), 2000);
         } catch (err) {
             setError(err instanceof Error ? err.message : "Restore failed");
@@ -75,116 +75,78 @@ export function MaintenanceControls() {
     };
 
     return (
-        <section className="mt-16 space-y-8">
-            <div className="flex items-center gap-3 mb-6">
-                <Database className="text-[var(--green)]" size={20} />
-                <h2 className="mono text-xl font-bold uppercase tracking-tight">System Maintenance</h2>
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-6">
-                {/* Backup Card */}
-                <div className="glass p-8 border-l-4 border-l-[var(--green)] hover:bg-[rgba(0,255,65,0.02)] transition-all">
-                    <h3 className="mono text-sm font-bold text-white mb-2 flex items-center gap-2">
-                        <Download size={16} /> GENERATE_FULL_BACKUP
-                    </h3>
-                    <p className="mono text-[10px] text-[var(--text-muted)] mb-6 leading-relaxed">
-                        Export all system records including posts, settings, and users to a JSON datastream.
-                    </p>
-                    <button
-                        onClick={handleBackup}
-                        disabled={loading}
-                        className="px-6 py-2 bg-[var(--green)] text-black font-bold mono text-[11px] rounded hover:bg-[var(--green-dim)] transition-colors disabled:opacity-50 flex items-center gap-2"
-                    >
-                        {loading ? <Loader2 size={14} className="animate-spin" /> : "DOWNLOAD_RECORDS.JSON"}
-                    </button>
-                </div>
-
-                {/* Restore Card */}
-                <div className="glass p-8 border-l-4 border-l-[var(--red)] hover:bg-[rgba(255,64,64,0.02)] transition-all">
-                    <h3 className="mono text-sm font-bold text-white mb-2 flex items-center gap-2">
-                        <Upload size={16} /> RESTORE_SYSTEM_STATE
-                    </h3>
-                    <p className="mono text-[10px] text-[var(--text-muted)] mb-6 leading-relaxed text-[var(--red)]">
-                        WARNING: This will overwrite ALL current data with the contents of the backup file.
-                    </p>
-                    <div className="flex gap-4">
-                        <label className="cursor-pointer px-6 py-2 border border-[var(--border)] text-[var(--text-muted)] mono text-[11px] rounded hover:border-[var(--red)] hover:text-[var(--red)] transition-all flex items-center gap-2">
-                            <input
-                                type="file"
-                                accept=".json"
-                                className="hidden"
-                                onChange={(e) => setRestoreFile(e.target.files?.[0] || null)}
-                            />
-                            {restoreFile ? restoreFile.name : "SELECT_BACKUP.JSON"}
-                        </label>
-                        {restoreFile && (
-                            <button
-                                onClick={() => setShowConfirmRestore(true)}
-                                disabled={loading}
-                                className="px-6 py-2 bg-[var(--red)] text-white font-bold mono text-[11px] rounded hover:opacity-90 transition-all"
-                            >
-                                INJECT_DATA
+        <>
+            <Section
+                title="Backups"
+                description="Download everything as JSON, or restore the site from a JSON backup."
+                footer={
+                    error ? <p className="text-xs text-[var(--red)]">{error}</p>
+                        : success ? <p className="text-xs text-[var(--text-muted)]">{success}</p>
+                            : undefined
+                }
+            >
+                <div className="divide-y divide-[var(--border-subtle)] -my-1">
+                    <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+                        <div className="min-w-0">
+                            <p className="text-sm">Download backup</p>
+                            <p className="text-xs text-[var(--text-dim)] mt-0.5">Posts, settings and users in one JSON file. Use it to restore later.</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <a href="/api/admin/backup" download className={BTN} title="The raw SQLite file">
+                                Database file
+                            </a>
+                            <button type="button" onClick={handleBackup} disabled={loading} className={BTN}>
+                                {loading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} JSON backup
                             </button>
-                        )}
+                        </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+                        <div className="min-w-0">
+                            <p className="text-sm">Restore from backup</p>
+                            <p className="text-xs text-[var(--text-dim)] mt-0.5">Replaces all current data with the contents of a JSON backup.</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <label className={`${BTN} cursor-pointer max-w-[220px]`}>
+                                <input
+                                    type="file"
+                                    accept=".json"
+                                    className="hidden"
+                                    onChange={(e) => setRestoreFile(e.target.files?.[0] || null)}
+                                />
+                                <Upload size={14} className="shrink-0" />
+                                <span className="truncate">{restoreFile ? restoreFile.name : "Choose file"}</span>
+                            </label>
+                            {restoreFile && (
+                                <button type="button" onClick={() => setShowConfirmRestore(true)} disabled={loading} className={BTN_DANGER}>
+                                    Restore
+                                </button>
+                            )}
+                        </div>
                     </div>
                 </div>
-            </div>
+            </Section>
 
-            {/* Status Messages */}
-            <AnimatePresence>
-                {error && (
-                    <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        className="p-4 rounded border border-[var(--red)] bg-[rgba(255,64,64,0.05)] mono text-[11px] text-[var(--red)] flex items-center gap-3"
-                    >
-                        <AlertTriangle size={16} />
-                        <span>[!] {error}</span>
-                    </motion.div>
-                )}
-                {success && (
-                    <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        className="p-4 rounded border border-[var(--green)] bg-[rgba(0,255,65,0.05)] mono text-[11px] text-[var(--green)] flex items-center gap-3"
-                    >
-                        <CheckCircle2 size={16} />
-                        <span>[+] {success}</span>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            {/* Confirmation Overlay */}
             {showConfirmRestore && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm animate-in fade-in duration-300">
-                    <div className="glass max-w-md w-full p-8 border-l-4 border-l-[var(--red)] space-y-6">
-                        <div className="flex items-center gap-3 text-[var(--red)]">
-                            <AlertTriangle size={24} />
-                            <h3 className="text-xl font-bold mono uppercase">Critical Warning</h3>
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70" role="dialog" aria-modal="true" aria-labelledby="restore-title">
+                    <div className="w-full max-w-md rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-2xl">
+                        <div className="p-5 space-y-2">
+                            <h3 id="restore-title" className="font-medium">Restore from {restoreFile?.name}?</h3>
+                            <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+                                Everything currently on the site is deleted and replaced with this backup. This can&apos;t be undone, so download a backup first if you might need the current data.
+                            </p>
                         </div>
-                        <p className="mono text-xs text-[var(--text-muted)] leading-relaxed">
-                            You are about to perform a <span className="text-[var(--red)] font-black">SYSTEM_WIPE</span> and restore from <span className="text-white font-bold">{restoreFile?.name}</span>.
-                            Existing data will be permanently deleted. This action cannot be undone.
-                        </p>
-                        <div className="flex gap-4">
-                            <button
-                                onClick={handleRestore}
-                                className="flex-1 px-6 py-3 bg-[var(--red)] text-white font-bold mono text-xs rounded hover:opacity-90 active:scale-95 transition-all"
-                            >
-                                CONFIRM_OVERWRITE
+                        <div className="px-5 py-3 border-t border-[var(--border-subtle)] flex justify-end gap-2">
+                            <button type="button" onClick={() => setShowConfirmRestore(false)} className={BTN}>
+                                Cancel
                             </button>
-                            <button
-                                onClick={() => setShowConfirmRestore(false)}
-                                className="px-6 py-3 border border-[var(--border)] text-[var(--text-muted)] mono text-xs rounded hover:bg-[var(--surface-2)] transition-all"
-                            >
-                                ABORT
+                            <button type="button" onClick={handleRestore} className="inline-flex items-center justify-center h-8 px-3 rounded-md bg-[var(--red)] text-[var(--bg)] text-sm font-medium hover:opacity-90 transition-opacity">
+                                Replace all data
                             </button>
                         </div>
                     </div>
                 </div>
             )}
-        </section>
+        </>
     );
 }
