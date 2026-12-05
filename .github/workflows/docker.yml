@@ -15,7 +15,8 @@ permissions:
 
 concurrency:
   group: docker-${{ github.ref }}
-  cancel-in-progress: true
+  # Don't cancel a run that may be mid-deploy; a newer push waits its turn instead.
+  cancel-in-progress: false
 
 jobs:
   build-test-publish:
@@ -82,3 +83,31 @@ jobs:
           docker push "$IMAGE:latest"
           docker push "$IMAGE:sha-$short_sha"
           echo "Published $IMAGE:latest and $IMAGE:sha-$short_sha" >> "$GITHUB_STEP_SUMMARY"
+
+  # After the image builds and passes its smoke test, update the live server.
+  # The server is ARM, so it builds its own image from the same commit (scripts/deploy.sh).
+  # Needs repo secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS.
+  deploy:
+    needs: build-test-publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to server
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o ServerAliveInterval=30 \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "set -e; cd /opt/blog0; git fetch -q origin main; git merge --ff-only -q $GITHUB_SHA; ./scripts/deploy.sh"
+          echo "Deployed ${GITHUB_SHA::7} to $DEPLOY_HOST" >> "$GITHUB_STEP_SUMMARY"

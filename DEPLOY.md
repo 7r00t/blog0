@@ -188,6 +188,29 @@ All of these go in `.env`. After changing it, run `docker compose up -d` to rest
 
 ## 10. Updating to a new version
 
+### Automatic (set up)
+
+Every push to `main` runs the **Docker image** workflow. If the image builds and passes its smoke test, the `deploy` job logs into the server over SSH and runs:
+
+```bash
+cd /opt/blog0 && git fetch origin main && git merge --ff-only <commit> && ./scripts/deploy.sh
+```
+
+`scripts/deploy.sh` takes a backup, rebuilds and restarts with `docker compose up -d --build` (the server is ARM, so it builds its own image instead of pulling the x86 one from GHCR), waits for the app to report healthy, and prints the last logs if it doesn't. Follow a deploy in the repo's **Actions** tab.
+
+It uses these repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+|---|---|
+| `DEPLOY_HOST` | the server's IP |
+| `DEPLOY_USER` | `ubuntu` |
+| `DEPLOY_SSH_KEY` | private half of a key used only for deploys; its public half is in the server's `~/.ssh/authorized_keys` |
+| `DEPLOY_KNOWN_HOSTS` | the server's SSH host key line, so Actions refuses to talk to any other machine |
+
+To stop automatic deploys, delete the `deploy` job or the `DEPLOY_SSH_KEY` secret. To revoke the key, remove its line (comment `blog0 github-actions deploy`) from the server's `~/.ssh/authorized_keys`.
+
+### By hand
+
 On your PC, commit and `git push`. Then on the server:
 
 ```bash
