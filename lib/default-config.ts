@@ -1,7 +1,7 @@
 export const DEFAULT_CONFIG = {
     name: "Adonijah Kiplimo",
     heroTitle: "7r00t",
-    heroSubtitle: "Cybersecurity researcher focused on offensive security, CTF competitions, and sharing knowledge through technical writeups. Currently ranked on HackTheBox & SK-CERT. I break things for a living and document the process to help others grow.",
+    heroSubtitle: "Security analyst working across offensive and defensive security, with a focus on Active Directory, cloud security and malware analysis. Here I share writeups and notes from the work.",
     contactEmail: "contact@7r00t.dev",
     motto: "pwned. root. repeat.",
     ctfTeam: "pwnus",

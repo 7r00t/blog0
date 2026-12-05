@@ -24,7 +24,14 @@ export default async function HomePage() {
     ...config.stats
       .filter((s: { label: string }) => !LIVE_STAT_LABELS.test(s.label))
       .map((s: { val: string; label: string }) => ({ ...s, live: false })),
-  ].slice(0, 5);
+  ]
+    // A live count of 0 (e.g. no CVEs yet) reads as a weakness in the hero; leave it out.
+    .filter((s) => !(s.live && Number(s.val) === 0))
+    .slice(0, 5);
+
+  // Grids sized to what's there, so 2 posts don't leave an empty third column.
+  const cols = (n: number) => (n >= 3 ? "md:grid-cols-3" : n === 2 ? "md:grid-cols-2" : "md:grid-cols-1 max-w-xl");
+  const statCols = ["lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3", "lg:grid-cols-4", "lg:grid-cols-5"][Math.max(stats.length, 1) - 1];
 
   return (
     <>
@@ -59,7 +66,7 @@ export default async function HomePage() {
             </div>
 
             {/* Stats */}
-            <div className="mt-14 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4 max-w-5xl">
+            <div className={`mt-14 grid grid-cols-2 sm:grid-cols-3 ${statCols} gap-3 md:gap-4 max-w-5xl`}>
               {stats.map((stat) => (
                 <div key={stat.label} className="glass p-4 border-b-2 border-b-transparent hover:border-b-[var(--green)] transition-all duration-500">
                   <div className="text-2xl md:text-3xl font-black mono text-[var(--green)] glow-text">{stat.val}</div>
@@ -127,7 +134,7 @@ export default async function HomePage() {
           <MotionWrapper>
             <SectionHeader prompt="ls blog/ --recent" title="From the Blog" href="/blog" linkLabel="All articles" />
           </MotionWrapper>
-          <div className="grid md:grid-cols-3 gap-6 mt-10">
+          <div className={`grid ${cols(home.latestArticles.length)} gap-6 mt-10`}>
             {home.latestArticles.map((post, i) => (
               <MotionWrapper key={post.id} delay={i * 0.1}>
                 <ArticleCard post={toCardPost(post)} />
@@ -142,7 +149,7 @@ export default async function HomePage() {
         <MotionWrapper>
           <SectionHeader prompt="ls writeups/ --recent" title="Latest Writeups" href="/writeups" linkLabel="All writeups" />
         </MotionWrapper>
-        <div className="grid md:grid-cols-3 gap-5 mt-10">
+        <div className={`grid ${home.latestWriteups.length === 0 ? "md:grid-cols-3" : cols(home.latestWriteups.length)} gap-5 mt-10`}>
           {home.latestWriteups.map((post, i) => (
             <MotionWrapper key={post.id} delay={i * 0.1}>
               <WriteupCard post={toCardPost(post)} />
@@ -197,7 +204,7 @@ export default async function HomePage() {
       </section>
 
       {/* Contact */}
-      <section className="max-w-6xl mx-auto px-6 py-24 mb-12" id="contact">
+      <section className="max-w-6xl mx-auto px-6 pt-16" id="contact">
         <div className="grid md:grid-cols-2 gap-12 items-center">
           <MotionWrapper direction="left">
             <div>
