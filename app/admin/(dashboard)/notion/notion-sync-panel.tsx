@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-    RefreshCw, Database, CheckCircle2, AlertTriangle,
-    Link2, Loader2, ExternalLink
+    RefreshCw,
+    Loader2, ExternalLink
 } from "lucide-react";
+import { INPUT, BTN } from "@/components/admin/editor-ui";
 
 type StatusResponse = {
     hasApiKey: boolean;
@@ -104,90 +105,79 @@ export function NotionSyncPanel() {
 
     return (
         <div className="space-y-8">
-            <div className="glass p-6 border-l-4 border-l-[var(--cyan)] space-y-4">
-                <h3 className="mono text-sm font-bold text-white flex items-center gap-2">
-                    <Database size={16} className="text-[var(--cyan)]" />
-                    Connection_Status
-                </h3>
+            <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
+                <h3 className="font-medium">Connection</h3>
 
                 {loading ? (
-                    <p className="mono text-xs text-[var(--text-muted)] flex items-center gap-2">
-                        <Loader2 size={14} className="animate-spin" /> Probing Notion uplink...
+                    <p className="text-sm text-[var(--text-muted)] flex items-center gap-2">
+                        <Loader2 size={14} className="animate-spin" /> Checking Notion…
                     </p>
                 ) : (
-                    <ul className="space-y-2 mono text-xs">
-                        <li className="flex items-center gap-2">
-                            {status?.hasApiKey ? (
-                                <CheckCircle2 size={14} className="text-[var(--green)]" />
-                            ) : (
-                                <AlertTriangle size={14} className="text-[var(--red)]" />
-                            )}
-                            API key {status?.hasApiKey ? "configured" : "missing (set NOTION_API_KEY in .env)"}
+                    <ul className="space-y-2 text-sm">
+                        <li className="flex items-center gap-2.5">
+                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${status?.hasApiKey ? "bg-[var(--green)]" : "bg-[var(--red)]"}`} />
+                            <span className="text-[var(--text-muted)]">
+                                {status?.hasApiKey ? "API key set" : <>API key missing. Set <code className="font-code text-xs text-[var(--text)]">NOTION_API_KEY</code> in <code className="font-code text-xs text-[var(--text)]">.env</code>.</>}
+                            </span>
                         </li>
-                        <li className="flex items-center gap-2">
-                            {status?.configured ? (
-                                <CheckCircle2 size={14} className="text-[var(--green)]" />
-                            ) : (
-                                <AlertTriangle size={14} className="text-[var(--orange)]" />
-                            )}
-                            Database {status?.configured ? `linked: ${status.databaseTitle}` : (status?.reason || "not configured")}
+                        <li className="flex items-center gap-2.5">
+                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${status?.configured ? "bg-[var(--green)]" : "bg-[var(--orange)]"}`} />
+                            <span className="text-[var(--text-muted)]">
+                                {status?.configured
+                                    ? <>Linked to <span className="text-[var(--text)]">{status.databaseTitle}</span></>
+                                    : !status?.hasApiKey ? "Database not checked until the API key is set." : (status?.reason || "Database not linked yet.")}
+                            </span>
                         </li>
                     </ul>
                 )}
 
                 {status?.previewTitles && status.previewTitles.length > 0 && (
-                    <div className="pt-2 border-t border-[var(--border-subtle)]">
-                        <p className="mono text-[10px] text-[var(--text-dim)] uppercase mb-2">Preview pages</p>
-                        <ul className="mono text-xs text-[var(--text-muted)] space-y-1">
+                    <div className="pt-3 border-t border-[var(--border-subtle)]">
+                        <p className="text-xs text-[var(--text-dim)] mb-2">Pages in the database</p>
+                        <ul className="text-sm text-[var(--text-muted)] space-y-1">
                             {status.previewTitles.map((t) => (
-                                <li key={t}>• {t}</li>
+                                <li key={t} className="truncate">{t}</li>
                             ))}
                         </ul>
                     </div>
                 )}
-            </div>
+            </section>
 
-            <form onSubmit={saveDatabaseId} className="glass p-6 space-y-4">
-                <label className="mono text-[10px] text-[var(--cyan)] uppercase tracking-widest flex items-center gap-1.5">
-                    <Link2 size={12} /> NOTION_DATABASE_ID
-                </label>
-                <p className="mono text-[10px] text-[var(--text-dim)] leading-relaxed">
-                    Paste your full Notion database URL or the ID in the path —{" "}
-                    <strong>not</strong> the <code className="text-[var(--orange)]">?v=</code> part
-                    (that is a view id). Example path id:{" "}
-                    <code className="text-[var(--cyan)]">1a2b3c4d-5e6f-7a8b-9c0d-ef1234567890</code>.
+            <form onSubmit={saveDatabaseId} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-3">
+                <label htmlFor="notion-db" className="block font-medium">Database</label>
+                <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+                    Paste the database URL, or the ID from its path. Not the <code className="font-code text-xs text-[var(--text)]">?v=</code> part, which is a view ID.
                     Share the database with your integration first.
                 </p>
-                <input
-                    type="text"
-                    value={databaseId}
-                    onChange={(e) => setDatabaseId(e.target.value)}
-                    placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                    className="w-full bg-[rgba(0,0,0,0.3)] border border-[rgba(0,245,255,0.2)] focus:border-[var(--cyan)] mono text-sm p-3 rounded text-white outline-none"
-                />
-                <button
-                    type="submit"
-                    disabled={saving || !databaseId.trim()}
-                    className="px-4 py-2 border border-[var(--cyan)] text-[var(--cyan)] mono text-xs rounded hover:bg-[var(--cyan-glow)] disabled:opacity-50"
-                >
-                    {saving ? "Saving..." : "Save database ID"}
-                </button>
+                <div className="flex gap-2">
+                    <input
+                        id="notion-db"
+                        type="text"
+                        value={databaseId}
+                        onChange={(e) => setDatabaseId(e.target.value)}
+                        placeholder="https://www.notion.so/…  or  1a2b3c4d-5e6f-…"
+                        className={`${INPUT} flex-1`}
+                    />
+                    <button type="submit" disabled={saving || !databaseId.trim()} className={BTN}>
+                        {saving ? "Saving…" : "Save"}
+                    </button>
+                </div>
             </form>
 
-            <div className="glass p-6 space-y-4">
-                <h3 className="mono text-sm font-bold text-white">Sync posts</h3>
-                <p className="mono text-[10px] text-[var(--text-dim)] leading-relaxed">
+            <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
+                <h3 className="font-medium">Sync posts</h3>
+                <p className="text-sm text-[var(--text-muted)] leading-relaxed">
                     Pulls pages from your Notion database and creates or updates posts, matched by Notion page ID.
                     Only pages edited since the last sync are re-imported. Images uploaded to Notion are
                     downloaded and served from this site, because Notion&apos;s own image links expire after about an hour.
                 </p>
 
-                <div className="mono text-[10px] text-[var(--text-muted)] bg-black/30 p-4 rounded border border-[var(--border-subtle)] space-y-1">
-                    <p className="text-[var(--cyan)] font-bold uppercase mb-2">Expected Notion properties</p>
+                <div className="text-xs text-[var(--text-muted)] bg-[var(--bg)] p-4 rounded-md border border-[var(--border-subtle)] space-y-1.5 leading-relaxed">
+                    <p className="text-sm font-medium text-[var(--text)] mb-2">Notion properties it reads</p>
                     <p><strong>Title</strong> (title) — required</p>
                     <p><strong>Status</strong> (select): Published / Draft</p>
                     <p>
-                        <strong className="text-[var(--purple)]">Type</strong> (select): <strong>Writeup</strong> or <strong>Article</strong> — decides
+                        <strong>Type</strong> (select): <strong>Writeup</strong> or <strong>Article</strong> — decides
                         whether it lands in /writeups or /blog. If missing, new pages with HTB/CTF metadata become writeups, others articles;
                         existing posts keep the type set in the admin.
                     </p>
@@ -200,7 +190,7 @@ export function NotionSyncPanel() {
                 </div>
 
                 {status?.lastSyncedAt && (
-                    <p className="mono text-[10px] text-[var(--text-dim)]">
+                    <p className="text-xs text-[var(--text-dim)]">
                         Last sync: {new Date(status.lastSyncedAt).toLocaleString()}
                         {status.lastResult && (
                             <> — {status.lastResult.created} created, {status.lastResult.updated} updated
@@ -212,22 +202,22 @@ export function NotionSyncPanel() {
                 {status?.lastResult?.errors && status.lastResult.errors.length > 0 && (
                     <div className="p-3 border border-[var(--red)]/30 rounded bg-[rgba(255,64,64,0.05)] max-h-40 overflow-y-auto">
                         {status.lastResult.errors.map((err, i) => (
-                            <p key={i} className="mono text-[10px] text-[var(--red)] mb-1">
+                            <p key={i} className="text-xs text-[var(--red)] mb-1">
                                 {err.title}: {err.message}
                             </p>
                         ))}
                     </div>
                 )}
 
-                <label className="flex items-start gap-3 cursor-pointer mono text-[11px] text-[var(--text-muted)]">
+                <label className="flex items-start gap-3 cursor-pointer text-sm text-[var(--text-muted)]">
                     <input
                         type="checkbox"
                         checked={forceFull}
                         onChange={(e) => setForceFull(e.target.checked)}
-                        className="mt-0.5 w-4 h-4 accent-[var(--orange)]"
+                        className="mt-0.5 w-4 h-4 accent-[var(--green)]"
                     />
                     <span>
-                        <strong className="text-[var(--orange)]">Full resync</strong> — re-import every page, even unchanged ones.
+                        <strong className="text-[var(--text)] font-medium">Full resync.</strong> Re-import every page, even unchanged ones.
                         Use this once to repair old posts with broken Notion images. Overwrites edits made here to Notion-synced posts.
                     </span>
                 </label>
@@ -237,31 +227,31 @@ export function NotionSyncPanel() {
                         type="button"
                         onClick={runSync}
                         disabled={!ready || syncing}
-                        className="flex items-center gap-2 px-6 py-3 bg-[var(--green)] text-black font-bold mono text-sm rounded hover:opacity-90 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md bg-[var(--text)] text-[var(--bg)] text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
                     >
                         {syncing ? (
                             <Loader2 size={16} className="animate-spin" />
                         ) : (
                             <RefreshCw size={16} />
                         )}
-                        {syncing ? "Syncing..." : forceFull ? "Full resync from Notion" : "Sync from Notion"}
+                        {syncing ? "Syncing…" : forceFull ? "Full resync from Notion" : "Sync from Notion"}
                     </button>
                     <a
                         href="/blog"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 px-4 py-3 border border-[var(--border)] text-[var(--text-muted)] mono text-xs rounded hover:text-[var(--cyan)]"
+                        className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md border border-[var(--border)] text-sm text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/[0.04] transition-colors"
                     >
                         View blog <ExternalLink size={12} />
                     </a>
                 </div>
-            </div>
+            </section>
 
             {message && (
-                <p className={`mono text-xs p-3 rounded border ${
+                <p className={`text-sm px-3 py-2.5 rounded-md border ${
                     message.includes("complete") || message.includes("saved")
-                        ? "border-[var(--green)]/30 text-[var(--green)] bg-[rgba(0,255,65,0.05)]"
-                        : "border-[var(--red)]/30 text-[var(--red)] bg-[rgba(255,64,64,0.05)]"
+                        ? "border-[var(--border)] text-[var(--text-muted)] bg-[var(--surface)]"
+                        : "border-[rgba(248,113,113,0.3)] text-[var(--red)] bg-[rgba(248,113,113,0.06)]"
                 }`}>
                     {message}
                 </p>

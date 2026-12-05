@@ -97,7 +97,7 @@ export function CurrentlyHackingEditor({ initial, writeups, autoPreview }: {
                     <input id="ch-title" className={input} value={config.title} maxLength={60} onChange={(e) => set("title", e.target.value)} placeholder="Currently Hacking" />
                 </div>
                 <div>
-                    <label className={label} htmlFor="ch-label">Label next to &quot;Live&quot;</label>
+                    <label className={label} htmlFor="ch-label">Label next to “Live”</label>
                     <input id="ch-label" className={input} value={config.label} maxLength={40} onChange={(e) => set("label", e.target.value)} placeholder={config.mode === "auto" ? "Auto: Season N" : "e.g. Season 12"} />
                 </div>
                 <div className="sm:col-span-2">
@@ -187,7 +187,7 @@ export function CurrentlyHackingEditor({ initial, writeups, autoPreview }: {
                     type="button"
                     onClick={save}
                     disabled={saving}
-                    className="px-8 py-3 bg-[var(--green)] text-black mono text-sm font-bold rounded hover:opacity-90 disabled:opacity-50 flex items-center gap-2"
+                    className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md bg-[var(--text)] text-[var(--bg)] text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
                 >
                     {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
                     {saving ? "Saving…" : "Save"}

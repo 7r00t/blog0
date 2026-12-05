@@ -1,5 +1,4 @@
 import { auth } from "@/lib/auth";
-import { redirect } from "next/navigation";
 import { AdminSidebar } from "./sidebar";
 
 export default async function AdminLayout({
@@ -10,9 +9,9 @@ export default async function AdminLayout({
     const session = await auth();
 
     return (
-        <div className="min-h-screen bg-[var(--bg)] flex flex-col xl:flex-row relative">
+        <div className="admin-ui min-h-screen flex flex-col lg:flex-row relative">
             <AdminSidebar email={session?.user?.email} />
-            <main className="flex-1 relative z-10 pt-14 xl:pt-0 min-h-screen overflow-x-hidden">
+            <main className="flex-1 min-w-0 relative z-10 pt-14 lg:pt-0 min-h-screen">
                 {children}
             </main>
         </div>

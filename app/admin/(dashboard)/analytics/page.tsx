@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { BarChart2, Eye, TrendingUp, Users } from "lucide-react";
+import { AdminPage } from "@/components/admin/admin-page";
 import { AnalyticsCharts } from "./charts";
 
 async function getAnalyticsData() {
@@ -12,7 +13,7 @@ async function getAnalyticsData() {
     const popular = await prisma.post.findMany({
         orderBy: { views: "desc" },
         take: 5,
-        select: { title: true, views: true, slug: true, category: { select: { name: true } } }
+        select: { id: true, title: true, views: true, slug: true, category: { select: { name: true } } }
     });
 
     const recentViews = await prisma.post.findMany({
@@ -26,71 +27,70 @@ async function getAnalyticsData() {
             views: viewsAggr._sum.views || 0,
             comments: commentCount,
             published: postCount,
-            engagement: postCount > 0 ? (commentCount / postCount).toFixed(2) : 0
+            commentsPerPost: postCount > 0 ? (commentCount / postCount).toFixed(1) : "0",
         },
         popular,
-        chartData: recentViews.reverse().map((p: any) => ({
-            name: p.title.substring(0, 10) + "...",
-            pv: p.views
-        }))
+        chartData: recentViews.map((p: any) => {
+            // Axis labels drop the repeated platform prefix; the tooltip shows the full title.
+            const short = p.title.replace(/^(HackTheBox|TryHackMe|HTB|THM)\s*[—–:-]\s*/i, "");
+            return {
+            name: short.length > 22 ? short.slice(0, 21).trimEnd() + "…" : short,
+            title: p.title,
+            views: p.views ?? 0,
+            };
+        }),
     };
 }
 
 export default async function AnalyticsPage() {
     const data = await getAnalyticsData();
 
-    return (
-        <div className="p-6 md:p-12">
-            <header className="mb-12">
-                <h1 className="text-3xl font-bold mono flex items-center gap-3">
-                    <span className="text-[var(--green)]">$</span> analytics_engine
-                </h1>
-                <p className="mono text-xs text-[var(--text-muted)] mt-2">
-                    Real-time traffic analysis and content popularity metrics.
-                </p>
-            </header>
+    const stats = [
+        { label: "Total views", value: data.stats.views.toLocaleString() },
+        { label: "Published posts", value: data.stats.published.toLocaleString() },
+        { label: "Comments", value: data.stats.comments.toLocaleString() },
+        { label: "Comments per post", value: data.stats.commentsPerPost },
+    ];
 
-            <div className="space-y-8">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="glass p-4">
-                        <div className="flex items-center gap-2 text-[var(--text-dim)] mono text-[10px] uppercase mb-1">
-                            <Eye size={12} /> Total Views
+    return (
+        <AdminPage title="Analytics" description="Page views and comments across your posts." width="wide">
+            <div className="space-y-6">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    {stats.map((s) => (
+                        <div key={s.label} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-3">
+                            <p className="text-xs text-[var(--text-dim)]">{s.label}</p>
+                            <p className="text-2xl font-semibold tracking-tight mt-1 tabular-nums">{s.value}</p>
                         </div>
-                        <div className="text-2xl font-bold mono text-white">{data.stats.views.toLocaleString()}</div>
-                    </div>
-                    <div className="glass p-4">
-                        <div className="flex items-center gap-2 text-[var(--text-dim)] mono text-[10px] uppercase mb-1">
-                            <TrendingUp size={12} /> Engagement
-                        </div>
-                        <div className="text-2xl font-bold mono text-white">{data.stats.engagement}x</div>
-                    </div>
+                    ))}
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div className="lg:col-span-2 glass p-6">
-                        <h2 className="text-sm font-bold mono mb-6 flex items-center gap-2 text-[var(--text-muted)] uppercase tracking-widest">
-                            <BarChart2 size={14} className="text-[var(--green)]" /> Traffic_Volume
-                        </h2>
+                    <section className="lg:col-span-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5">
+                        <h2 className="font-medium">Views by post</h2>
+                        <p className="text-xs text-[var(--text-dim)] mt-0.5 mb-4">Your 10 newest posts, newest first.</p>
                         <AnalyticsCharts data={data.chartData} />
-                    </div>
-                    <div className="glass p-6">
-                        <h2 className="text-sm font-bold mono mb-6 flex items-center gap-2 text-[var(--text-muted)] uppercase tracking-widest">
-                            <Users size={14} className="text-[var(--green)]" /> Top_Payloads
-                        </h2>
-                        <div className="space-y-4">
-                            {data.popular.map((post: any, i: number) => (
-                                <div key={post.slug} className="flex items-center justify-between p-3 bg-[rgba(255,255,255,0.02)] rounded border border-[var(--border)] hover:bg-[rgba(255,255,255,0.05)] transition-all">
-                                    <div className="flex items-center gap-4">
-                                        <span className="mono text-xs text-[var(--text-dim)]">0{i + 1}</span>
-                                        <span className="mono text-xs text-white truncate max-w-[120px]">{post.title}</span>
-                                    </div>
-                                    <span className="mono text-xs text-[var(--green)]">{post.views}</span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
+                    </section>
+
+                    <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)]">
+                        <h2 className="font-medium px-5 pt-5 pb-3">Most viewed</h2>
+                        {data.popular.length === 0 ? (
+                            <p className="px-5 pb-5 text-sm text-[var(--text-dim)]">No views yet.</p>
+                        ) : (
+                            <ol className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+                                {data.popular.map((post: any, i: number) => (
+                                    <li key={post.id}>
+                                        <Link href={`/admin/posts/${post.id}/edit`} className="flex items-center gap-3 px-5 py-2.5 hover:bg-white/[0.02] transition-colors">
+                                            <span className="w-4 text-xs text-[var(--text-dim)] tabular-nums">{i + 1}</span>
+                                            <span className="flex-1 min-w-0 text-sm truncate">{post.title}</span>
+                                            <span className="text-sm text-[var(--text-muted)] tabular-nums">{post.views.toLocaleString()}</span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
+                    </section>
                 </div>
             </div>
-        </div>
+        </AdminPage>
     );
 }

@@ -74,20 +74,21 @@ export function ExcerptField({
     }
 
     return (
-        <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-                <label className="mono text-xs text-[var(--text-muted)] uppercase font-bold">
-                    Excerpt / Description
+        <div>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label htmlFor="post-excerpt" className="text-sm font-medium">
+                    Excerpt
                 </label>
                 <button
                     type="button"
                     onClick={regenerate}
-                    className="mono text-[10px] flex items-center gap-1 px-2 py-1 rounded border border-[var(--cyan)]/40 text-[var(--cyan)] hover:bg-[rgba(0,245,255,0.08)] transition-colors"
+                    className="flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-[var(--border)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/[0.04] transition-colors"
                 >
-                    <Sparkles size={11} /> Regenerate
+                    <Sparkles size={12} /> Regenerate
                 </button>
             </div>
             <textarea
+                id="post-excerpt"
                 name="excerpt"
                 value={value}
                 rows={3}
@@ -95,13 +96,13 @@ export function ExcerptField({
                     setManual(true);
                     onChange(e.target.value);
                 }}
-                placeholder="Tactical summary: machine, ports, CVEs, attack path…"
-                className="w-full px-4 py-3 bg-[rgba(0,0,0,0.2)] border border-[var(--border)] rounded mono text-sm text-white focus:outline-none focus:border-[var(--green)] transition-colors resize-y min-h-[72px]"
+                placeholder="A short summary for cards, search results and link previews."
+                className="w-full px-3 py-2.5 bg-[var(--surface)] border border-[var(--border)] rounded-md text-sm text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-white/25 transition-colors resize-y min-h-[72px] leading-relaxed"
             />
-            <p className="mono text-[10px] text-[var(--text-dim)]">
+            <p className="text-xs text-[var(--text-dim)] mt-1.5">
                 {manual
-                    ? "Custom summary — Regenerate rebuilds from title, tags, nmap, and CVEs in content."
-                    : "Auto-builds HTB-style summary (ports, CVEs, techniques) from your writeup metadata."}
+                    ? "Custom summary. Regenerate rebuilds it from the title, tags, nmap output and CVEs."
+                    : "Filled in automatically from the title, tags, ports and CVEs. Edit it to write your own."}
             </p>
         </div>
     );

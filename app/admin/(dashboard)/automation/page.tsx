@@ -1,3 +1,4 @@
+import { AdminPage } from "@/components/admin/admin-page";
 import { formatDistanceToNow } from "date-fns";
 import { CheckCircle2, Clock, XCircle, MinusCircle } from "lucide-react";
 import { JOB_KEYS, JOBS, getJobState } from "@/lib/jobs/registry";
@@ -21,39 +22,31 @@ export default async function AutomationPage() {
     const scheduler = schedulerEnabled();
 
     return (
-        <div className="p-6 md:p-12">
-            <div className="max-w-4xl mx-auto space-y-8">
-                <header>
-                    <h1 className="text-3xl font-bold mono flex items-center gap-3">
-                        <span className="text-[var(--green)]">$</span> automation
-                    </h1>
-                    <p className="mono text-xs text-[var(--text-muted)] mt-2">
-                        Background jobs that keep the site up to date on their own.
-                    </p>
-                </header>
-
-                <div className={`glass p-4 border-l-2 mono text-xs ${scheduler ? "border-l-[var(--green)]" : "border-l-[var(--orange)]"}`}>
+        <AdminPage title="Automation" description="Background jobs that keep the site up to date on their own." width="medium">
+            <div className="space-y-6">
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text-muted)] flex items-baseline gap-2.5">
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 translate-y-[-1px] ${scheduler ? "bg-[var(--green)]" : "bg-[var(--orange)]"}`} />
                     {scheduler ? (
-                        <span className="text-[var(--green)]">● Scheduler is running on this server.</span>
+                        <span>The scheduler is running on this server.</span>
                     ) : (
-                        <span className="text-[var(--orange)]">
-                            ● Scheduler is off here (it&apos;s off by default in development). Set <code>ENABLE_SCHEDULER=true</code> to run jobs on a timer, or call <code>/api/cron/&lt;job&gt;</code> from an external cron. &quot;Run now&quot; always works.
+                        <span>
+                            The scheduler is off here (it’s off by default in development). Set <code>ENABLE_SCHEDULER=true</code> to run jobs on a timer, or call <code>{"/api/cron/<job>"}</code> from an external cron. “Run now” always works.
                         </span>
                     )}
                 </div>
 
-                <div className="space-y-4">
+                <div className="space-y-3">
                     {JOB_KEYS.map((key) => {
                         const job = JOBS[key];
                         const last = state[key]?.last;
                         const ok = config[key];
                         return (
-                            <section key={key} className="glass p-6">
+                            <section key={key} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5">
                                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                                     <div className="min-w-0">
-                                        <h2 className="mono font-bold text-[var(--text)]">{job.label}</h2>
-                                        <p className="mono text-[11px] text-[var(--text-muted)] mt-1">{job.description}</p>
-                                        <p className="mono text-[10px] text-[var(--text-dim)] mt-2 flex items-center gap-1.5">
+                                        <h2 className="font-medium">{job.label}</h2>
+                                        <p className="text-sm text-[var(--text-muted)] mt-1">{job.description}</p>
+                                        <p className="text-xs text-[var(--text-dim)] mt-2 flex items-center gap-1.5">
                                             <Clock size={11} /> {every(job.intervalMs())}
                                             <span className="mx-1">·</span>
                                             {ok.ok ? <span className="text-[var(--green)]">configured</span> : <span className="text-[var(--orange)]">{ok.reason}</span>}
@@ -62,7 +55,7 @@ export default async function AutomationPage() {
                                     <RunNowButton jobKey={key} disabled={!ok.ok} />
                                 </div>
 
-                                <div className="mt-4 pt-4 border-t border-[var(--border-subtle)] mono text-[11px] flex items-start gap-2">
+                                <div className="mt-4 pt-4 border-t border-[var(--border-subtle)] text-xs flex items-start gap-2">
                                     {!last ? (
                                         <><MinusCircle size={14} className="text-[var(--text-dim)] shrink-0" /><span className="text-[var(--text-dim)]">Never run yet.</span></>
                                     ) : (
@@ -80,13 +73,13 @@ export default async function AutomationPage() {
                     })}
                 </div>
 
-                <section className="glass p-6 mono text-[11px] text-[var(--text-muted)] space-y-2">
-                    <h2 className="text-xs font-bold uppercase tracking-widest text-[var(--text)]">Setup</h2>
-                    <p><strong className="text-[var(--text)]">HackTheBox:</strong> create an App Token at app.hackthebox.com → Profile Settings → App Tokens, then set <code>HTB_API_TOKEN</code> in the server&apos;s environment.</p>
+                <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 text-sm text-[var(--text-muted)] space-y-2 leading-relaxed">
+                    <h2 className="font-medium text-[var(--text)]">Setup</h2>
+                    <p><strong className="text-[var(--text)]">HackTheBox:</strong> create an App Token at app.hackthebox.com → Profile Settings → App Tokens, then set <code>HTB_API_TOKEN</code> in the server’s environment.</p>
                     <p><strong className="text-[var(--text)]">Intervals:</strong> <code>NOTION_SYNC_INTERVAL_MINUTES</code> (default 30), <code>HTB_CHECK_INTERVAL_HOURS</code> (default 6).</p>
                     <p><strong className="text-[var(--text)]">External cron:</strong> set <code>CRON_SECRET</code> (16+ chars) and call <code>GET /api/cron/notion-sync</code> with <code>Authorization: Bearer &lt;CRON_SECRET&gt;</code>.</p>
                 </section>
             </div>
-        </div>
+        </AdminPage>
     );
 }

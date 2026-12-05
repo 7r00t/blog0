@@ -16,22 +16,22 @@ export default function AdminError({
 
     return (
         <div className="min-h-screen flex items-center justify-center p-6">
-            <div className="glass p-8 max-w-lg w-full border border-[var(--red)] space-y-4">
-                <div className="flex items-center gap-3">
-                    <AlertTriangle className="text-[var(--red)]" size={24} />
-                    <h1 className="mono text-lg font-bold text-[var(--red)]">SYSTEM_ERROR</h1>
+            <div className="max-w-md w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3">
+                <div className="flex items-center gap-2.5">
+                    <AlertTriangle className="text-[var(--red)]" size={18} />
+                    <h1 className="font-medium">Something went wrong</h1>
                 </div>
-                <p className="mono text-sm text-[var(--text-muted)] leading-relaxed">
-                    {error.message || "An unexpected runtime error occurred in the admin module."}
+                <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+                    {error.message || "This page hit an unexpected error."}
                 </p>
                 {error.digest && (
-                    <p className="mono text-[10px] text-[var(--text-dim)]">digest: {error.digest}</p>
+                    <p className="font-code text-xs text-[var(--text-dim)]">Digest {error.digest}</p>
                 )}
                 <button
                     onClick={reset}
-                    className="flex items-center gap-2 px-4 py-2 bg-[rgba(255,64,64,0.1)] border border-[var(--red)] text-[var(--red)] mono text-xs rounded hover:bg-[rgba(255,64,64,0.2)] transition-colors"
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-[var(--border)] text-sm hover:bg-white/[0.04] transition-colors"
                 >
-                    <RefreshCw size={12} /> RETRY
+                    <RefreshCw size={13} /> Try again
                 </button>
             </div>
         </div>
