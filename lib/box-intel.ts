@@ -1,4 +1,5 @@
 import { stripMarkdown } from "@/lib/generate-excerpt";
+import { slug } from "github-slugger";
 
 // Derives machine metadata (difficulty, OS, CVEs, attack path) from a post's
 // title, tags and markdown so writeups don't need extra fields filled in.
@@ -108,7 +109,8 @@ export const STAGE_LABELS: Record<AttackStage, string> = {
     privesc: "PrivEsc",
 };
 
-export type AttackStep = { stage: AttackStage; detail: string | null };
+// anchor = the id rehype-slug gives the heading, so the card can link to it.
+export type AttackStep = { stage: AttackStage; detail: string | null; anchor: string };
 
 // Reads `## ` headings in order and maps them onto the classic kill chain.
 export function deriveAttackPath(content: string): AttackStep[] {
@@ -123,7 +125,7 @@ export function deriveAttackPath(content: string): AttackStep[] {
         const stage = STAGE_PATTERNS.find(([, re]) => re.test(heading))?.[0];
         if (!stage || steps.some((s) => s.stage === stage)) continue;
         const detail = heading.split(/\s[—–-]\s/)[1]?.trim() || null;
-        steps.push({ stage, detail });
+        steps.push({ stage, detail, anchor: slug(heading) });
     }
     const order: AttackStage[] = ["recon", "foothold", "lateral", "privesc"];
     return steps.sort((a, b) => order.indexOf(a.stage) - order.indexOf(b.stage));

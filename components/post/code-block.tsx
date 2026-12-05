@@ -1,13 +1,29 @@
 "use client";
 
-import { useRef, useState, type ComponentProps } from "react";
-import { Check, Copy } from "lucide-react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { Check, ChevronDown, ChevronUp, Copy } from "lucide-react";
 
 type Props = ComponentProps<"pre"> & { "data-language"?: string };
 
+// Blocks longer than this start folded, so long tool output doesn't bury the text.
+const FOLD_AFTER = 24;
+
 export function CodeBlock({ children, className, style, "data-language": language, ...rest }: Props) {
     const preRef = useRef<HTMLPreElement>(null);
+    const wrapRef = useRef<HTMLDivElement>(null);
     const [copied, setCopied] = useState(false);
+    const [lines, setLines] = useState(0);
+    const [expanded, setExpanded] = useState(false);
+
+    useEffect(() => {
+        const text = preRef.current?.innerText ?? "";
+        // Counting the rendered lines needs the DOM.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setLines(text.replace(/\n$/, "").split("\n").length);
+    }, []);
+
+    const foldable = lines > FOLD_AFTER;
+    const folded = foldable && !expanded;
 
     async function copy() {
         const text = preRef.current?.innerText ?? "";
@@ -20,11 +36,20 @@ export function CodeBlock({ children, className, style, "data-language": languag
         }
     }
 
+    function toggle() {
+        // When folding again, keep the block in view instead of leaving the reader far below it.
+        if (expanded) wrapRef.current?.scrollIntoView({ block: "nearest" });
+        setExpanded(!expanded);
+    }
+
+    const label = !language || language === "text" || language === "plaintext" ? "output" : language;
+
     return (
-        <div className="code-block relative my-8 group not-prose">
-            <div className="flex items-center justify-between px-4 py-2 rounded-t-xl border border-b-0 border-[var(--border)] bg-[#0b0f14]">
-                <span className="mono text-[10px] uppercase tracking-widest text-[var(--green)] font-bold">
-                    {language ?? "text"}
+        <div ref={wrapRef} className="code-block relative my-7 group not-prose scroll-mt-24">
+            <div className="flex items-center justify-between px-4 py-1.5 rounded-t-xl border border-b-0 border-[var(--border-subtle)] bg-[#0b0f14]">
+                <span className="mono text-[10px] uppercase tracking-widest text-[var(--text-dim)] font-bold">
+                    {label}
+                    {foldable && <span className="ml-2 normal-case tracking-normal font-normal">· {lines} lines</span>}
                 </span>
                 <button
                     type="button"
@@ -36,14 +61,27 @@ export function CodeBlock({ children, className, style, "data-language": languag
                     {copied ? "Copied" : "Copy"}
                 </button>
             </div>
-            <pre
-                ref={preRef}
-                {...rest}
-                style={style}
-                className={`${className ?? ""} m-0! p-5 rounded-t-none! rounded-b-xl bg-[#05070a]! border border-[var(--border)] overflow-x-auto text-[13px] leading-relaxed`}
-            >
-                {children}
-            </pre>
+            <div className="relative">
+                <pre
+                    ref={preRef}
+                    {...rest}
+                    style={style}
+                    className={`${className ?? ""} m-0! px-5 py-4 rounded-t-none! ${foldable ? "rounded-b-none!" : "rounded-b-xl"} bg-[#05070a]! border border-[var(--border-subtle)] overflow-x-auto text-[13px] leading-relaxed ${folded ? "max-h-[22rem] overflow-y-hidden" : ""}`}
+                >
+                    {children}
+                </pre>
+                {folded && <div className="pointer-events-none absolute inset-x-px bottom-0 h-20 bg-gradient-to-t from-[#05070a] to-transparent" aria-hidden />}
+            </div>
+            {foldable && (
+                <button
+                    type="button"
+                    onClick={toggle}
+                    aria-expanded={expanded}
+                    className="w-full mono text-[11px] flex items-center justify-center gap-1.5 py-2 rounded-b-xl border border-t-0 border-[var(--border-subtle)] bg-[#0b0f14] text-[var(--text-muted)] hover:text-[var(--cyan)] transition-colors"
+                >
+                    {expanded ? <><ChevronUp size={13} /> Show less</> : <><ChevronDown size={13} /> Show all {lines} lines</>}
+                </button>
+            )}
         </div>
     );
 }

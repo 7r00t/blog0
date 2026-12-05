@@ -26,22 +26,24 @@ export function BoxIntelCard({ intel, attackPath, redacted = false }: { intel: B
     return (
         <section aria-label="Target intel" className="mb-12 glass rounded-xl border border-[var(--border-cyan)] overflow-hidden">
             <div className="flex items-center justify-between gap-4 px-5 py-3 border-b border-[var(--border-cyan)] bg-[rgba(0,245,255,0.03)]">
-                <span className="mono text-[10px] text-[var(--cyan)] font-black uppercase tracking-[0.2em]">Target_Intel // {intel.name}</span>
+                <span className="mono text-[10px] text-[var(--cyan)] font-black uppercase tracking-[0.2em]">Box info</span>
                 <span className="mono text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 px-2 py-1 rounded border border-[var(--green)] text-[var(--green)] shadow-[0_0_12px_var(--green-glow)]">
                     <Skull size={12} /> Pwned
                 </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 p-5">
+            <div className={`grid grid-cols-2 gap-4 p-5 ${intel.status ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}>
                 <Field label="Platform" value={intel.platform} color="var(--cyan)" />
                 <Field label="Difficulty" value={intel.difficulty} color={intel.difficulty ? DIFFICULTY_COLOR[intel.difficulty] : undefined} />
                 <Field label="OS" value={intel.os} />
                 <Field label="Season" value={intel.season ? `S${intel.season}` : null} />
-                <Field
-                    label="Status"
-                    value={intel.status}
-                    color={intel.status === "ACTIVE" ? "var(--red)" : "var(--green)"}
-                />
+                {intel.status && (
+                    <Field
+                        label="Status"
+                        value={intel.status}
+                        color={intel.status === "ACTIVE" ? "var(--red)" : "var(--green)"}
+                    />
+                )}
             </div>
 
             {redacted && (
@@ -75,11 +77,11 @@ export function BoxIntelCard({ intel, attackPath, redacted = false }: { intel: B
 
             {attackPath.length >= 2 && (
                 <div className="px-5 py-4 border-t border-[var(--border-subtle)]">
-                    <span className="mono text-[9px] text-[var(--text-dim)] uppercase tracking-widest block mb-3">Attack_Path</span>
+                    <span className="mono text-[9px] text-[var(--text-dim)] uppercase tracking-widest block mb-3">Attack path</span>
                     <ol className="flex flex-col sm:flex-row sm:items-stretch gap-2">
                         {attackPath.map((step, i) => (
                             <li key={step.stage} className="flex sm:flex-1 items-stretch gap-2 min-w-0">
-                                <div className="flex-1 min-w-0 rounded-lg border border-[var(--border)] bg-[rgba(0,255,65,0.03)] px-3 py-2">
+                                <a href={`#${step.anchor}`} className="flex-1 min-w-0 rounded-lg border border-[var(--border)] bg-[rgba(0,255,65,0.03)] px-3 py-2 hover:border-[var(--green)] transition-colors">
                                     <span className="mono text-[9px] text-[var(--text-dim)] block">0{i + 1}</span>
                                     <span className="mono text-[11px] font-black uppercase text-[var(--green)] block">{STAGE_LABELS[step.stage]}</span>
                                     {step.detail && (
@@ -87,7 +89,7 @@ export function BoxIntelCard({ intel, attackPath, redacted = false }: { intel: B
                                             {step.detail}
                                         </span>
                                     )}
-                                </div>
+                                </a>
                                 {i < attackPath.length - 1 && (
                                     <span className="mono text-[var(--cyan)] text-xs shrink-0 self-center hidden sm:block" aria-hidden>→</span>
                                 )}

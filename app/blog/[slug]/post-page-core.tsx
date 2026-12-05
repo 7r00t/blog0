@@ -216,16 +216,12 @@ export default async function PostPage({ params }: Props) {
             )}
 
             {contentVisible ? (
-                <div className="xl:grid xl:grid-cols-[minmax(0,56rem)_14rem] xl:gap-12">
-                    <aside className="xl:col-start-2 xl:row-start-1">
+                <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-12">
+                    <aside className="lg:col-start-2 lg:row-start-1">
                         <TableOfContents targetId={CONTENT_ID} />
                     </aside>
-                    <div className="min-w-0 xl:col-start-1 xl:row-start-1">
-                        <article id={CONTENT_ID} className="prose prose-hacker max-w-none">
-                            <div className="flex items-center gap-2 mb-8 opacity-50 mono text-[10px] uppercase tracking-widest text-[var(--green)]">
-                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--green)] animate-pulse"></span>
-                                Authorization_Confirmed // Decrypted_Payload_Stream
-                            </div>
+                    <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+                        <article id={CONTENT_ID} className="prose prose-hacker prose-reading">
                             <SafeMdx source={post.content} />
                         </article>
                         <PostNav prev={prev} next={next} noun={section.label} />

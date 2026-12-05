@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { List } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUp, List } from "lucide-react";
 
 type Heading = { id: string; text: string; level: 2 | 3 };
 
@@ -11,6 +11,7 @@ const SKIP = /^table of contents$/i;
 export function TableOfContents({ targetId }: { targetId: string }) {
     const [headings, setHeadings] = useState<Heading[]>([]);
     const [active, setActive] = useState<string | null>(null);
+    const detailsRef = useRef<HTMLDetailsElement>(null);
 
     useEffect(() => {
         const root = document.getElementById(targetId);
@@ -19,7 +20,7 @@ export function TableOfContents({ targetId }: { targetId: string }) {
         const found = nodes
             .map((el) => ({
                 id: el.id,
-                text: (el.textContent ?? "").replace(/^[\s#]+/, "").trim(),
+                text: (el.textContent ?? "").replace(/^[\s#]+/, "").replace(/\s*#$/, "").trim(),
                 level: (el.tagName === "H2" ? 2 : 3) as 2 | 3,
             }))
             .filter((h) => h.text && !SKIP.test(h.text));
@@ -46,7 +47,8 @@ export function TableOfContents({ targetId }: { targetId: string }) {
                 <li key={h.id}>
                     <a
                         href={`#${h.id}`}
-                        className={`block mono text-[11px] leading-snug py-1 -ml-px border-l-2 transition-colors ${h.level === 3 ? "pl-6" : "pl-3"} ${active === h.id
+                        onClick={() => detailsRef.current?.removeAttribute("open")}
+                        className={`block text-[13px] leading-snug py-1.5 -ml-px border-l-2 transition-colors ${h.level === 3 ? "pl-6" : "pl-3"} ${active === h.id
                             ? "border-[var(--cyan)] text-[var(--cyan)]"
                             : "border-transparent text-[var(--text-dim)] hover:text-[var(--text)]"
                             }`}
@@ -61,7 +63,7 @@ export function TableOfContents({ targetId }: { targetId: string }) {
     return (
         <>
             {/* Mobile / tablet: collapsible block above the article */}
-            <details className="xl:hidden mb-10 glass rounded-lg p-4 border border-[var(--border-cyan)]">
+            <details ref={detailsRef} className="lg:hidden mb-10 glass rounded-lg p-4 border border-[var(--border-cyan)]">
                 <summary className="mono text-[11px] uppercase tracking-widest text-[var(--cyan)] font-bold cursor-pointer flex items-center gap-2">
                     <List size={14} /> Contents
                 </summary>
@@ -69,11 +71,18 @@ export function TableOfContents({ targetId }: { targetId: string }) {
             </details>
 
             {/* Desktop: sticky sidebar */}
-            <nav aria-label="Table of contents" className="hidden xl:block sticky top-28 max-h-[calc(100vh-9rem)] overflow-y-auto pr-2">
-                <p className="mono text-[10px] uppercase tracking-[0.2em] text-[var(--cyan)] font-black mb-3 flex items-center gap-2">
-                    <List size={12} /> On_This_Page
+            <nav aria-label="Table of contents" className="hidden lg:block sticky top-28 max-h-[calc(100vh-9rem)] overflow-y-auto pr-2">
+                <p className="mono text-[10px] uppercase tracking-[0.2em] text-[var(--text-dim)] font-bold mb-3 flex items-center gap-2">
+                    <List size={12} /> On this page
                 </p>
                 {list}
+                <button
+                    type="button"
+                    onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                    className="mt-6 flex items-center gap-1.5 text-[12px] text-[var(--text-dim)] hover:text-[var(--cyan)] transition-colors"
+                >
+                    <ArrowUp size={12} /> Back to top
+                </button>
             </nav>
         </>
     );

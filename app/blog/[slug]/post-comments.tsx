@@ -10,7 +10,7 @@ export function PostComments({ comments, postId, slug }: { comments: any[], post
             </h2>
 
             {comments.length === 0 ? (
-                <p className="mono text-[var(--text-muted)] text-sm italic mb-12">// No data in stdout. Be the first to comment.</p>
+                <p className="mono text-[var(--text-muted)] text-sm italic mb-12">No comments yet. Be the first.</p>
             ) : (
                 <div className="space-y-4 mb-12">
                     {comments.map((comment) => (

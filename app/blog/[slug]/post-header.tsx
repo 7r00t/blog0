@@ -17,24 +17,21 @@ type PostHeaderProps = {
 
 export function PostHeader({ post, intel }: PostHeaderProps & { intel: Pick<BoxIntel, "name" | "difficulty" | "os" | "platform"> }) {
     return (
-        <div className="mb-12 flex flex-col md:flex-row gap-10 items-center md:items-start">
+        <div className="mb-10 flex flex-col md:flex-row gap-8 md:gap-10 items-center md:items-start">
             {post.coverImage ? (
                 <div className="relative group shrink-0">
                     <div className="w-56 h-56 rounded-3xl overflow-hidden border-2 border-[var(--cyan)] shadow-[0_0_40px_var(--cyan-glow)] transition-all duration-700 bg-[var(--surface-2)]">
                         <img src={post.coverImage} alt="Machine Avatar" className="w-full h-full object-cover" />
                     </div>
                     <div className="absolute -bottom-2 left-1/2 -translate-x-1/2">
-                        <span className="mono text-[9px] text-[var(--cyan)] font-black tracking-[0.3em] uppercase bg-[var(--background)] px-2 py-1 border border-[var(--cyan)] shadow-[0_0_10px_var(--cyan-glow)] rounded">Target_Profile</span>
+                        <span className="mono text-[9px] text-[var(--cyan)] font-black tracking-[0.3em] uppercase bg-[var(--background)] px-2 py-1 border border-[var(--cyan)] shadow-[0_0_10px_var(--cyan-glow)] rounded">{intel.difficulty ?? "Machine"}</span>
                     </div>
                 </div>
             ) : (
                 // No uploaded avatar: generated feature image from the box's intel.
                 <div className="relative shrink-0">
-                    <div className="w-56 h-56 rounded-3xl overflow-hidden border-2 border-[var(--border-cyan)] shadow-[0_0_40px_var(--cyan-glow)]">
+                    <div className="w-40 h-40 md:w-48 md:h-48 rounded-3xl overflow-hidden border-2 border-[var(--border-cyan)] shadow-[0_0_40px_var(--cyan-glow)]">
                         <BoxAvatar name={intel.name} difficulty={intel.difficulty} os={intel.os} platform={intel.platform} />
-                    </div>
-                    <div className="absolute -bottom-2 left-1/2 -translate-x-1/2">
-                        <span className="mono text-[9px] text-[var(--cyan)] font-black tracking-[0.3em] uppercase bg-[var(--background)] px-2 py-1 border border-[var(--cyan)] shadow-[0_0_10px_var(--cyan-glow)] rounded">Target_Profile</span>
                     </div>
                 </div>
             )}
@@ -43,7 +40,7 @@ export function PostHeader({ post, intel }: PostHeaderProps & { intel: Pick<BoxI
                 <div className="space-y-2 text-center md:text-left">
                     <div className="flex items-center gap-3 justify-center md:justify-start">
                         <span className="h-[1px] w-8 bg-[var(--cyan)]"></span>
-                        <span className="mono text-[10px] text-[var(--cyan)] tracking-[0.2em] uppercase font-bold">Research_Payload // Ident: {post.id.slice(-8).toUpperCase()}</span>
+                        <span className="mono text-[10px] text-[var(--cyan)] tracking-[0.2em] uppercase font-bold">{intel.platform ? `${intel.platform} writeup` : "Writeup"}</span>
                     </div>
                     <h1 className="text-3xl md:text-5xl font-black mono text-white leading-tight tracking-tighter uppercase">{post.title}</h1>
                 </div>
@@ -54,15 +51,15 @@ export function PostHeader({ post, intel }: PostHeaderProps & { intel: Pick<BoxI
                         <span className="mono text-xs text-[var(--cyan)] font-bold">@{post.author.username}</span>
                     </div>
                     <div className="space-y-1">
-                        <span className="mono text-[9px] text-[var(--text-dim)] uppercase block">Discovery_Date</span>
-                        <span className="mono text-xs text-white uppercase">{formatDate(post.createdAt)}</span>
+                        <span className="mono text-[9px] text-[var(--text-dim)] uppercase block">Published</span>
+                        <span className="mono text-xs text-white">{formatDate(post.createdAt)}</span>
                     </div>
                     <div className="space-y-1">
-                        <span className="mono text-[9px] text-[var(--text-dim)] uppercase block">Intel_Volume</span>
+                        <span className="mono text-[9px] text-[var(--text-dim)] uppercase block">Reading time</span>
                         <span className="mono text-xs text-white">{post.readTime} min read</span>
                     </div>
                     <div className="space-y-1">
-                        <span className="mono text-[9px] text-[var(--text-dim)] uppercase block">Global_Hits</span>
+                        <span className="mono text-[9px] text-[var(--text-dim)] uppercase block">Views</span>
                         <span className="mono text-xs text-white">{post.views}</span>
                     </div>
                 </div>

@@ -55,9 +55,9 @@ export function CommentForm({ slug, postId }: { slug: string, postId: string }) 
         return (
             <div className="glass p-12 text-center border-[var(--green)] bg-[rgba(0,255,65,0.02)] animate-in fade-in zoom-in duration-500">
                 <CheckCircle2 size={48} className="mx-auto text-[var(--green)] mb-4" />
-                <h3 className="mono text-xl font-bold text-white mb-2">Comment_Transmitted</h3>
+                <h3 className="mono text-xl font-bold text-white mb-2">Comment sent</h3>
                 <p className="mono text-[var(--text-muted)] text-sm mb-6">
-                    Authorization pending. Your intelligence has been logged and will appear following manual verification.
+                    Thanks! It will appear here once it has been approved.
                 </p>
                 <button
                     onClick={() => setStatus("idle")}
@@ -77,7 +77,7 @@ export function CommentForm({ slug, postId }: { slug: string, postId: string }) 
 
             <h3 className="mono text-sm font-black text-[var(--green)] mb-6 flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--green)] animate-pulse" />
-                // TRANSMIT_INTELLIGENCE
+                Leave a comment
             </h3>
 
             <div className="grid md:grid-cols-2 gap-6 mb-6">

@@ -10,7 +10,7 @@ export function PostNav({ prev, next, noun = "Writeup" }: { prev: Neighbor; next
             {prev ? (
                 <Link href={`/blog/${prev.slug}`} className="group glass rounded-xl p-5 border border-[var(--border)] hover:border-[var(--cyan)] transition-colors">
                     <span className="mono text-[10px] uppercase tracking-widest text-[var(--text-dim)] flex items-center gap-1">
-                        <ChevronLeft size={12} /> Older_{noun}
+                        <ChevronLeft size={12} /> Older {noun.toLowerCase()}
                     </span>
                     <span className="mono text-sm font-bold text-[var(--text)] group-hover:text-[var(--cyan)] block mt-2">{prev.title.trim()}</span>
                 </Link>
@@ -18,7 +18,7 @@ export function PostNav({ prev, next, noun = "Writeup" }: { prev: Neighbor; next
             {next && (
                 <Link href={`/blog/${next.slug}`} className="group glass rounded-xl p-5 border border-[var(--border)] hover:border-[var(--cyan)] transition-colors sm:text-right">
                     <span className="mono text-[10px] uppercase tracking-widest text-[var(--text-dim)] flex items-center gap-1 sm:justify-end">
-                        Newer_{noun} <ChevronRight size={12} />
+                        Newer {noun.toLowerCase()} <ChevronRight size={12} />
                     </span>
                     <span className="mono text-sm font-bold text-[var(--text)] group-hover:text-[var(--cyan)] block mt-2">{next.title.trim()}</span>
                 </Link>

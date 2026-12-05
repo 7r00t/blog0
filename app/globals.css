@@ -177,6 +177,38 @@ body {
   --tw-prose-hr: var(--border);
 }
 
+/* Long-form reading: comfortable size, line height and line length. */
+.prose-hacker.prose-reading {
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  color: #c9d1d9;
+  max-width: 46rem;
+}
+.prose-hacker.prose-reading p,
+.prose-hacker.prose-reading ul,
+.prose-hacker.prose-reading ol {
+  margin-top: 0;
+  margin-bottom: 1.35em;
+}
+.prose-hacker.prose-reading li { margin: 0.4em 0; }
+.prose-hacker.prose-reading li::marker { color: var(--cyan); }
+.prose-hacker.prose-reading strong { color: #fff; font-weight: 600; }
+/* The opening paragraph reads as a lead. */
+.prose-hacker.prose-reading > p:first-child {
+  font-size: 1.2rem;
+  line-height: 1.7;
+  color: var(--text);
+}
+.prose-hacker.prose-reading > hr:first-child,
+.prose-hacker.prose-reading > p:first-child + hr { display: none; }
+.prose-hacker.prose-reading > h2:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+/* Authors often put --- before each section; the h2 already draws that line. */
+.prose-hacker.prose-reading hr:has(+ h2) { display: none; }
+@media (max-width: 640px) {
+  .prose-hacker.prose-reading { font-size: 1rem; }
+  .prose-hacker.prose-reading > p:first-child { font-size: 1.1rem; }
+}
+
 .prose-hacker code:not(pre code) {
   background: rgba(0, 255, 65, 0.08);
   color: var(--green);
