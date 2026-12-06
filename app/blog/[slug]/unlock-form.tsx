@@ -9,6 +9,12 @@ export function UnlockForm({ slug }: { slug: string }) {
     const [status, setStatus] = useState<'idle' | 'decrypting' | 'failed' | 'success'>('idle')
     const router = useRouter()
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+    const inputRef = useRef<HTMLInputElement>(null)
+
+    // Focus the field on desktop only: on phones it would pop the keyboard open on load.
+    useEffect(() => {
+        if (window.matchMedia('(pointer: fine)').matches) inputRef.current?.focus()
+    }, [])
 
     // Auto-attempt unlock after user stops typing for 600ms
     useEffect(() => {
@@ -112,25 +118,28 @@ export function UnlockForm({ slug }: { slug: string }) {
                         </h2>
                         <p className="mono text-[10px] text-[var(--text-muted)] uppercase tracking-widest leading-relaxed">
                             {status === 'success'
-                                ? 'Decryption successful. Loading payload...'
+                                ? 'Decryption successful. Loading payload…'
                                 : 'This payload is protected by a 7r00t tactical lock. Enter authorization key to decrypt technical report.'}
                         </p>
                     </div>
 
                     <form onSubmit={handleUnlock} className="w-full space-y-4">
+                        <p className="sr-only" role="status">{status === 'failed' ? 'Wrong password, try again.' : status === 'decrypting' ? 'Checking password…' : status === 'success' ? 'Unlocked. Loading the writeup…' : ''}</p>
                         <div className="relative">
                             <input
+                                ref={inputRef}
                                 type="password"
+                                aria-label="Writeup password"
+                                autoComplete="off"
                                 value={password}
                                 onChange={handleChange}
                                 placeholder="[ENTER_DECRYPTION_KEY]"
                                 disabled={status === 'decrypting' || status === 'success'}
-                                autoFocus
-                                className={`w-full bg-[rgba(0,245,255,0.03)] border-2 mono text-center text-sm py-4 rounded-lg focus:outline-none transition-all placeholder:text-[rgba(255,255,255,0.1)] placeholder:text-[9px] ${inputBorder}`}
+                                className={`w-full bg-[rgba(0,245,255,0.03)] border-2 mono text-center text-sm py-4 rounded-lg transition-colors placeholder:text-[rgba(255,255,255,0.1)] placeholder:text-[9px] ${inputBorder}`}
                             />
                             {status === 'decrypting' && (
                                 <p className="absolute -bottom-6 left-0 right-0 text-[var(--green)] mono text-[8px] uppercase tracking-widest text-center animate-pulse font-bold">
-                                    [ VERIFYING ] Matching_Decryption_Key...
+                                    [ VERIFYING ] Matching_Decryption_Key…
                                 </p>
                             )}
                             {status === 'failed' && (
@@ -145,13 +154,13 @@ export function UnlockForm({ slug }: { slug: string }) {
                             disabled={status === 'decrypting' || status === 'success'}
                             className="w-full py-4 bg-transparent border-2 border-[var(--cyan)] text-[var(--cyan)] mono text-[10px] uppercase font-black tracking-[0.3em] rounded-lg hover:bg-[var(--cyan)] hover:text-black transition-all duration-300 shadow-[0_0_20px_rgba(0,245,255,0.1)] group-hover:shadow-[0_0_40px_rgba(0,245,255,0.2)] disabled:opacity-50"
                         >
-                            {status === 'success' ? 'DECRYPTION_COMPLETE ✓' : status === 'decrypting' ? 'DECRYPTING_BITSTREAM...' : 'EXECUTE_DECRYPTION →'}
+                            {status === 'success' ? 'DECRYPTION_COMPLETE ✓' : status === 'decrypting' ? 'DECRYPTING_BITSTREAM…' : 'EXECUTE_DECRYPTION →'}
                         </button>
                     </form>
 
                     <div className="flex items-center gap-1.5 opacity-30 mono text-[7px] uppercase tracking-widest mt-2">
                         <span className="w-1 h-1 rounded-full bg-[var(--cyan)] animate-pulse"></span>
-                        SecurePayloadTransport // AES-4096-ECC
+                        Unlocks this writeup in this browser
                     </div>
                 </div>
             </div>

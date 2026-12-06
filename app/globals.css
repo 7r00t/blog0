@@ -415,3 +415,48 @@ body:has(.admin-ui) .system-boot {
 .admin-ui ::selection {
   background: rgba(62, 207, 142, 0.25);
 }
+
+/* ------------------------------------------------------------------ */
+/* Accessibility                                                       */
+/* ------------------------------------------------------------------ */
+
+/* Visible keyboard focus everywhere. Unlayered, so it also wins over
+   Tailwind's `focus:outline-none` utilities on inputs. */
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.admin-ui :focus-visible {
+  outline-color: rgba(255, 255, 255, 0.55);
+}
+
+/* "Skip to content": hidden until a keyboard user tabs to it. */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1000;
+  padding: 0.5rem 0.9rem;
+  border-radius: 6px;
+  background: var(--cyan);
+  color: #000;
+  font-weight: 600;
+  font-size: 0.875rem;
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible {
+  transform: none;
+}
+#main:focus { outline: none; }
+
+/* People who turned animations off in their OS get a still site. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

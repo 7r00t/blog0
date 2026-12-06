@@ -12,7 +12,7 @@ export const SupportSchema = z.object({
     message: z.string().trim().max(400).default(""),
     coffeeUrl: httpsUrl.default(""),
     paypalUrl: httpsUrl.default(""),
-    mpesaEnabled: z.boolean().default(true),
+    mpesaEnabled: z.boolean().default(false),
     presetAmounts: z.array(z.number().int().min(10).max(150_000)).max(6).default([]),
     // Bech32 (bc1…) or legacy (1… / 3…) mainnet address; empty hides the option.
     btcAddress: z.union([
@@ -29,7 +29,7 @@ export const DEFAULT_SUPPORT: SupportConfig = {
     message: "Writeups, lab subscriptions and hosting aren't free. If this saved you a few hours, a coffee keeps the next one coming.",
     coffeeUrl: "https://buymeacoffee.com/7r00t",
     paypalUrl: "https://paypal.me/adonijahsingoei",
-    mpesaEnabled: true,
+    mpesaEnabled: false,
     presetAmounts: [100, 250, 500, 1000],
     btcAddress: "",
 };

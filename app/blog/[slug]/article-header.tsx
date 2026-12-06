@@ -50,7 +50,7 @@ export function ArticleHeader({ post }: Props) {
 
             {post.coverImage && (
                 <div className="mt-10 rounded-2xl overflow-hidden border border-[var(--border-subtle)]">
-                    <img src={post.coverImage} alt="" className="w-full max-h-[480px] object-cover" />
+                    <img src={post.coverImage} alt="" width={1200} height={630} fetchPriority="high" className="w-full h-auto max-h-[480px] object-cover" />
                 </div>
             )}
         </header>

@@ -21,7 +21,7 @@ export function PostHeader({ post, intel }: PostHeaderProps & { intel: Pick<BoxI
             {post.coverImage ? (
                 <div className="relative group shrink-0">
                     <div className="w-56 h-56 rounded-3xl overflow-hidden border-2 border-[var(--cyan)] shadow-[0_0_40px_var(--cyan-glow)] transition-all duration-700 bg-[var(--surface-2)]">
-                        <img src={post.coverImage} alt="Machine Avatar" className="w-full h-full object-cover" />
+                        <img src={post.coverImage} alt={`${post.title} machine avatar`} width={192} height={192} className="w-full h-full object-cover" />
                     </div>
                     <div className="absolute -bottom-2 left-1/2 -translate-x-1/2">
                         <span className="mono text-[9px] text-[var(--cyan)] font-black tracking-[0.3em] uppercase bg-[var(--background)] px-2 py-1 border border-[var(--cyan)] shadow-[0_0_10px_var(--cyan-glow)] rounded">{intel.difficulty ?? "Machine"}</span>
@@ -67,7 +67,7 @@ export function PostHeader({ post, intel }: PostHeaderProps & { intel: Pick<BoxI
                 {post.tags.length > 0 && (
                     <div className="flex flex-wrap gap-2 justify-center md:justify-start">
                         {post.tags.map(({ tag }) => (
-                            <a key={tag.id} href={`/blog?tag=${tag.slug}`} className="mono text-[10px] px-2 py-0.5 rounded border border-[rgba(0,245,255,0.1)] text-[var(--text-dim)] hover:border-[var(--cyan)] hover:text-[var(--cyan)] transition-all bg-white/5">
+                            <a key={tag.id} href={`/blog?tag=${tag.slug}`} className="mono text-[10px] px-2 py-0.5 rounded border border-[rgba(0,245,255,0.1)] text-[var(--text-dim)] hover:border-[var(--cyan)] hover:text-[var(--cyan)] transition-colors bg-white/5">
                                 #{tag.name}
                             </a>
                         ))}

@@ -3,6 +3,11 @@
 import { useState } from "react";
 import { Terminal, Send, CheckCircle2, AlertCircle } from "lucide-react";
 
+const LABEL = "mono text-[10px] text-[var(--text-muted)] mb-2 block uppercase tracking-widest leading-none";
+const FIELD = "w-full px-4 py-3 bg-[rgba(0,0,0,0.3)] border border-[var(--border)] rounded-lg mono text-sm focus:border-[var(--green)] transition-colors placeholder:opacity-40";
+
+const FIELD_NAMES: Record<string, string> = { authorName: "Name", authorEmail: "Email", body: "Comment" };
+
 export function CommentForm({ slug, postId }: { slug: string, postId: string }) {
     const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
     const [error, setError] = useState<string | null>(null);
@@ -33,37 +38,37 @@ export function CommentForm({ slug, postId }: { slug: string, postId: string }) 
 
             const result = await res.json();
             if (!res.ok) {
-                if (typeof result.error === 'object' && result.error !== null) {
-                    const fieldErrors = result.error.fieldErrors || {};
+                if (typeof result.error === "object" && result.error !== null) {
+                    const fieldErrors: Record<string, unknown> = result.error.fieldErrors || {};
                     const errorMessage = Object.entries(fieldErrors)
-                        .map(([field, msgs]: [string, any]) => `${field}: ${Array.isArray(msgs) ? msgs.join(', ') : msgs}`)
-                        .join(' | ');
-                    throw new Error(errorMessage || "Tactical validation failure");
+                        .map(([field, msgs]) => `${FIELD_NAMES[field] ?? field}: ${Array.isArray(msgs) ? msgs.join(", ") : String(msgs)}`)
+                        .join(" | ");
+                    throw new Error(errorMessage || "Some fields need fixing. Check them and try again.");
                 }
-                throw new Error(result.error || "Uplink synchronization failed");
+                throw new Error(result.error || "Your comment couldn’t be sent. Please try again in a moment.");
             }
 
             setStatus("success");
-            // Optional: window.location.reload() to show new comment, but success message is nicer
-        } catch (err: any) {
+        } catch (err) {
             setStatus("error");
-            setError(err.message);
+            setError(err instanceof Error ? err.message : "Your comment couldn’t be sent. Please try again in a moment.");
         }
     }
 
     if (status === "success") {
         return (
-            <div className="glass p-12 text-center border-[var(--green)] bg-[rgba(0,255,65,0.02)] animate-in fade-in zoom-in duration-500">
-                <CheckCircle2 size={48} className="mx-auto text-[var(--green)] mb-4" />
+            <div role="status" className="glass p-12 text-center border-[var(--green)] bg-[rgba(0,255,65,0.02)] animate-in fade-in zoom-in duration-500">
+                <CheckCircle2 size={48} className="mx-auto text-[var(--green)] mb-4" aria-hidden />
                 <h3 className="mono text-xl font-bold text-white mb-2">Comment sent</h3>
                 <p className="mono text-[var(--text-muted)] text-sm mb-6">
                     Thanks! It will appear here once it has been approved.
                 </p>
                 <button
+                    type="button"
                     onClick={() => setStatus("idle")}
-                    className="mono text-xs text-[var(--green)] border border-[var(--green)] px-4 py-2 rounded hover:bg-[var(--green-glow)] transition-all"
+                    className="mono text-xs text-[var(--green)] border border-[var(--green)] px-4 py-2 rounded hover:bg-[var(--green-glow)] transition-colors"
                 >
-                    POST_ANOTHER_BITSTREAM
+                    Write another
                 </button>
             </div>
         );
@@ -71,35 +76,34 @@ export function CommentForm({ slug, postId }: { slug: string, postId: string }) 
 
     return (
         <form onSubmit={handleSubmit} className="glass p-8 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none group-hover:opacity-10 transition-opacity">
+            <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none group-hover:opacity-10 transition-opacity" aria-hidden>
                 <Terminal size={100} />
             </div>
 
             <h3 className="mono text-sm font-black text-[var(--green)] mb-6 flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--green)] animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--green)] animate-pulse" aria-hidden />
                 Leave a comment
             </h3>
 
             <div className="grid md:grid-cols-2 gap-6 mb-6">
                 <div>
-                    <label className="mono text-[10px] text-[var(--text-muted)] mb-2 block uppercase tracking-widest leading-none">
-                        Operator_Name <span className="opacity-30 italic">(Optional)</span>
+                    <label htmlFor="comment-name" className={LABEL}>
+                        Name <span className="opacity-50 normal-case tracking-normal">(optional)</span>
                     </label>
-                    <input
-                        name="authorName"
-                        placeholder="Anonymous"
-                        className="w-full px-4 py-3 bg-[rgba(0,0,0,0.3)] border border-[var(--border)] rounded-lg mono text-sm focus:outline-none focus:border-[var(--green)] transition-all placeholder:opacity-20"
-                    />
+                    <input id="comment-name" name="authorName" autoComplete="name" placeholder="Anonymous" className={FIELD} />
                 </div>
                 <div>
-                    <label className="mono text-[10px] text-[var(--text-muted)] mb-2 block uppercase tracking-widest leading-none">
-                        Uplink_Email <span className="opacity-30 italic">(Optional)</span>
+                    <label htmlFor="comment-email" className={LABEL}>
+                        Email <span className="opacity-50 normal-case tracking-normal">(optional, not published)</span>
                     </label>
                     <input
+                        id="comment-email"
                         name="authorEmail"
                         type="email"
-                        placeholder="null"
-                        className="w-full px-4 py-3 bg-[rgba(0,0,0,0.3)] border border-[var(--border)] rounded-lg mono text-sm focus:outline-none focus:border-[var(--green)] transition-all placeholder:opacity-20"
+                        autoComplete="email"
+                        spellCheck={false}
+                        placeholder="you@example.com"
+                        className={FIELD}
                     />
                 </div>
             </div>
@@ -113,39 +117,43 @@ export function CommentForm({ slug, postId }: { slug: string, postId: string }) 
             </div>
 
             <div className="mb-6">
-                <label className="mono text-[10px] text-[var(--text-muted)] mb-2 block uppercase tracking-widest leading-none">
-                    Payload_Body <span className="text-[var(--red)]">*</span>
+                <label htmlFor="comment-body" className={LABEL}>
+                    Comment <span className="text-[var(--red)]" aria-hidden>*</span>
                 </label>
                 <textarea
+                    id="comment-body"
                     name="body"
                     required
                     rows={4}
-                    placeholder="Enter technical observations..."
-                    className="w-full px-4 py-3 bg-[rgba(0,0,0,0.3)] border border-[var(--border)] rounded-lg mono text-sm focus:outline-none focus:border-[var(--green)] transition-all resize-none placeholder:opacity-20"
+                    autoComplete="off"
+                    placeholder="Questions, corrections, other ways you solved it…"
+                    className={`${FIELD} resize-y`}
                 />
             </div>
 
-            {status === "error" && (
-                <div className="mb-6 p-4 bg-[rgba(255,64,64,0.05)] border border-[rgba(255,64,64,0.2)] rounded-lg flex items-start gap-3 text-[var(--red)] mono text-[10px] uppercase tracking-wider">
-                    <AlertCircle size={14} className="flex-shrink-0" />
-                    <span>Error: {error}</span>
-                </div>
-            )}
+            <div role="alert" aria-live="polite">
+                {status === "error" && (
+                    <div className="mb-6 p-4 bg-[rgba(255,64,64,0.05)] border border-[rgba(255,64,64,0.2)] rounded-lg flex items-start gap-3 text-[var(--red)] mono text-xs">
+                        <AlertCircle size={14} className="flex-shrink-0 mt-0.5" aria-hidden />
+                        <span>{error}</span>
+                    </div>
+                )}
+            </div>
 
             <button
                 type="submit"
                 disabled={status === "loading"}
-                className="w-full md:w-auto px-8 py-3 bg-[var(--green)] text-black font-black mono text-xs rounded-lg hover:bg-[var(--green-dim)] transition-all flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed group/btn"
+                className="w-full md:w-auto px-8 py-3 bg-[var(--green)] text-black font-black mono text-xs rounded-lg hover:bg-[var(--green-dim)] transition-colors flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed group/btn"
             >
                 {status === "loading" ? (
                     <>
-                        <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
-                        UPLINKING...
+                        <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" aria-hidden />
+                        Sending…
                     </>
                 ) : (
                     <>
-                        EXECUTE_UPLINK
-                        <Send size={14} className="group-hover/btn:translate-x-1 group-hover/btn:-translate-y-1 transition-transform" />
+                        Post comment
+                        <Send size={14} aria-hidden className="group-hover/btn:translate-x-1 group-hover/btn:-translate-y-1 transition-transform" />
                     </>
                 )}
             </button>

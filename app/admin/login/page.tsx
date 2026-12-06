@@ -75,7 +75,7 @@ export default function AdminLoginPage() {
                             disabled={loading}
                             className="w-full py-3 bg-[var(--green)] text-black font-bold mono text-sm rounded hover:bg-[var(--green-dim)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            {loading ? "Authenticating..." : "$ authenticate →"}
+                            {loading ? "Authenticating…" : "$ authenticate →"}
                         </button>
                     </form>
                 </div>

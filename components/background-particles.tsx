@@ -13,7 +13,9 @@ export function BackgroundParticles() {
         if (!ctx) return;
 
         let particles: Particle[] = [];
-        let animationFrameId: number;
+        let animationFrameId = 0;
+        // Reduced motion: draw one still frame, no animation loop.
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
         const resize = () => {
             if (!canvas) return;
@@ -91,17 +93,19 @@ export function BackgroundParticles() {
                 p.update(mouseX, mouseY);
                 p.draw();
             });
-            animationFrameId = requestAnimationFrame(animate);
+            if (!still) animationFrameId = requestAnimationFrame(animate);
         };
 
-        window.addEventListener("resize", resize);
+        // Resizing clears the canvas; redraw the still frame.
+        const onResize = () => { resize(); if (still) animate(); };
+        window.addEventListener("resize", onResize);
         window.addEventListener("mousemove", handleMouseMove);
         resize();
         init();
         animate();
 
         return () => {
-            window.removeEventListener("resize", resize);
+            window.removeEventListener("resize", onResize);
             window.removeEventListener("mousemove", handleMouseMove);
             cancelAnimationFrame(animationFrameId);
         };

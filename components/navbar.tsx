@@ -61,9 +61,10 @@ export function Navbar() {
 
                         <button
                             onClick={() => setIsSearchOpen(true)}
+                            aria-label="Search"
                             className="p-2 text-[var(--text-muted)] hover:text-[var(--cyan)] transition-colors"
                         >
-                            <Search size={18} />
+                            <Search size={18} aria-hidden />
                         </button>
 
                     </div>
@@ -72,9 +73,10 @@ export function Navbar() {
                     <div className="flex items-center gap-4 md:hidden">
                         <button
                             onClick={() => setIsSearchOpen(true)}
+                            aria-label="Search"
                             className="text-[var(--cyan)] p-2 hover:bg-[var(--surface-2)] rounded transition-colors"
                         >
-                            <Search size={22} />
+                            <Search size={22} aria-hidden />
                         </button>
                         <button
                             onClick={() => setIsOpen(!isOpen)}

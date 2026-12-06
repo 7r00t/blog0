@@ -28,7 +28,7 @@ export const mdxComponents = {
     thead: (props: any) => <thead {...props} className="bg-[rgba(255,255,255,0.03)] border-b border-[var(--border-subtle)]" />,
     th: (props: any) => <th {...props} className="text-left px-4 py-3 font-semibold uppercase tracking-wider text-[var(--text-dim)] text-[11px] mono" />,
     td: (props: any) => <td {...props} className="px-4 py-2.5 border-b border-[var(--border-subtle)] text-[var(--text-muted)] align-top" />,
-    a: (props: any) => <a {...props} className="text-[var(--cyan)] hover:text-[var(--text)] underline decoration-[rgba(0,245,255,0.3)] hover:decoration-[var(--cyan)] transition-all underline-offset-4" />,
+    a: (props: any) => <a {...props} className="text-[var(--cyan)] hover:text-[var(--text)] underline decoration-[rgba(0,245,255,0.3)] hover:decoration-[var(--cyan)] transition-colors underline-offset-4" />,
     blockquote: ({ "data-callout": callout, "data-callout-title": title, ...props }: any) =>
         callout ? (
             <Callout type={callout} title={title}>{props.children}</Callout>

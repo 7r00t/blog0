@@ -45,6 +45,7 @@ import { AuthProvider } from "@/components/auth-provider";
 import { SpaceBackground } from "@/components/space-background";
 import { SystemBoot } from "@/components/system-boot";
 import { Noise } from "@/components/noise";
+import { MotionPreferences } from "@/components/motion-config";
 import { auth } from "@/lib/auth";
 
 export default async function RootLayout({
@@ -60,7 +61,7 @@ export default async function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{if(sessionStorage.getItem("booted"))document.documentElement.classList.add("booted")}catch(e){}})();(function(){try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.classList.remove("dark","light");document.documentElement.classList.add(t)}else if(window.matchMedia("(prefers-color-scheme: dark)").matches){document.documentElement.classList.add("dark")}else{document.documentElement.classList.remove("dark");document.documentElement.classList.add("light")}}catch(e){document.documentElement.classList.add("dark")}})();`,
+            __html: `(function(){try{if(sessionStorage.getItem("booted")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("booted")}catch(e){}})();(function(){try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.classList.remove("dark","light");document.documentElement.classList.add(t)}else if(window.matchMedia("(prefers-color-scheme: dark)").matches){document.documentElement.classList.add("dark")}else{document.documentElement.classList.remove("dark");document.documentElement.classList.add("light")}}catch(e){document.documentElement.classList.add("dark")}})();`,
           }}
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -71,8 +72,10 @@ export default async function RootLayout({
         />
       </head>
       <body className="scanlines" suppressHydrationWarning>
+        <a href="#main" className="skip-link">Skip to content</a>
         <SystemBoot />
         <Noise />
+        <MotionPreferences>
         <AuthProvider session={adminSession}>
           <ThemeProvider>
             <div className="relative min-h-screen">
@@ -86,7 +89,7 @@ export default async function RootLayout({
                 <BackgroundParticles />
                 <div className="grid-bg min-h-screen">
                   <Navbar />
-                  <main>{children}</main>
+                  <main id="main" tabIndex={-1}>{children}</main>
                   <Footer />
                   <AuroraMenu />
                   <TerminalEasterEgg />
@@ -95,6 +98,7 @@ export default async function RootLayout({
             </div>
           </ThemeProvider>
         </AuthProvider>
+        </MotionPreferences>
       </body>
     </html>
   );
